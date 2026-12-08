@@ -39,6 +39,9 @@ Then the mobile tracks start **in parallel**:
 
 ## Sequencing rules
 
+**This section is canonical.** The phase graphs inside the plans are summaries; if they disagree
+with this file, fix the plans.
+
 - **IOS0a first.** Both clients execute the same fixtures; without them, "parallel" means two
   incompatible implementations.
 - **AND1 does not wait for IOS1.** It waits for IOS0a. The contract and its fixtures are the

@@ -62,7 +62,7 @@ mosaic-native/
 ├── android/    Jetpack Compose app (Hilt, Retrofit, Room)
 ├── server/     sync API (TypeScript, Fastify, Zod, Postgres)
 ├── shared/     contract: OpenAPI, SQL schema, payload schema, fixtures
-└── docs/       architecture, plans, ADRs, runbooks
+└── docs/       architecture, plans, parity, publishing
 ```
 
 ## Documentation
@@ -74,6 +74,7 @@ mosaic-native/
 | [`docs/data-contract.md`](docs/data-contract.md) | payload envelope, DDL, deterministic ids, merge rules, export format |
 | [`docs/ios-plan.md`](docs/ios-plan.md) | iOS implementation brief: decisions, phases, Liquid Glass UI, test plan |
 | [`docs/android-plan.md`](docs/android-plan.md) | Android implementation brief: modules, Room, Retrofit, M3 Expressive |
+| [`docs/parity.md`](docs/parity.md) | the 27 Flutter defects not to reproduce, mapped to the phases that test them |
 | [`docs/sync-service.md`](docs/sync-service.md) | sync protocol, crypto, threat model, accounts, quotas |
 | [`docs/server-plan.md`](docs/server-plan.md) | server implementation brief: tasks, CI, acceptance gates |
 | [`docs/publishing.md`](docs/publishing.md) | repo hygiene and the pre-public audit |

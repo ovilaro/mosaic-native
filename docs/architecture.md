@@ -12,6 +12,7 @@ Companion documents:
 | `docs/sync-service.md` | sync API spec (crypto, accounts, pairing, quotas, deployment) |
 | `docs/server-plan.md` | server implementation brief (tasks SER1–SER9, CI, acceptance gates) |
 | `docs/android-plan.md` | Android implementation brief (modules, Room, Retrofit, phases AND0–AND9) |
+| `docs/parity.md` | Flutter defects not to reproduce, with the phase that tests each |
 | `docs/adr/` | one file per decision (created in IOS0b from the index below) |
 
 ---

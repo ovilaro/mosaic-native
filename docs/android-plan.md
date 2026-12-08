@@ -7,7 +7,8 @@ instead of Liquid Glass.
 Companion documents: [`data-contract.md`](data-contract.md) (must be honoured),
 [`sync-service.md`](sync-service.md) (protocol), [`ios-plan.md`](ios-plan.md) (reference
 implementation, phase-for-phase), [`architecture.md`](architecture.md), [`server-plan.md`](server-plan.md).
-Cross-platform behaviour semantics and the "do not port" list are in §15 and §16 of this file.
+Cross-platform behaviour semantics are in §15; the "do not port" list is in
+[`parity.md`](parity.md).
 
 Status: ready to start. **AND0 has no dependency**; **AND1 waits for IOS0a** (`shared/schema.sql`,
 payload schema and fixtures), not for the iOS implementation. After IOS0a, Android and iOS proceed in
@@ -34,7 +35,7 @@ device lists, push.
 | **M2 — sync** | AND9 | two devices (or one device + iOS) converge through the service |
 | **M3 — Play** | store metadata, data-safety form, deletion URL | internal → closed → production track |
 
-Sequencing: **IOS0a (contract) → {IOS0b ∥ AND0} → {IOS1 ∥ AND1} → AND2+ in parallel with IOS5–IOS7**
+Canonical sequencing: `STATUS.md`. Short form: **IOS0a (contract) → {IOS0b ∥ AND0} → {IOS1 ∥ AND1} → AND2+ in parallel with IOS5–IOS7**
 and with the server track. The tree split means the two mobile platforms can be built on two
 machines at once without touching the same files.
 
@@ -51,7 +52,7 @@ machines at once without touching the same files.
 | DB | **Room** | schema mirrors `shared/schema.sql`, `exportSchema = true` |
 | Modules | `:core:model`, `:core:data`, `:core:network`, `:app` | dependency direction enforced below |
 | Min / target SDK | **26 / 36**, compile 36 | Compose + edge-to-edge + predictive back |
-| Toolchain | Gradle 9.5, AGP 9.3.1, Kotlin 2.4.20 | matches the sibling Flutter project on this machine |
+| Toolchain | Gradle 9.5, AGP 9.3.1, Kotlin 2.4.20 | matches the sibling Flutter project's toolchain |
 | Sync | offline first, client in **M2** | `NoopSync` until then |
 | Package | `com.vegetals.mosaic` | same id as iOS for store consistency |
 | Sharing | `FileProvider` + `ACTION_SEND` | covers as JPEG, text fallback |
@@ -309,9 +310,9 @@ the added-set, and expose per-source status for the UI banner. Paging: 50/page/s
 - Rate limits: **3 req/s** identified (User-Agent with app name + contact email), 1 req/s
   unidentified. Use 400 ms spacing (Flutter uses 250 ms, above the documented limit).
 - Set `User-Agent` as an OkHttp interceptor/default header, not after the request is built.
-- Covers: `https://covers.openlibrary.org/b/id/{cover_i}-{S,M,L}.jpg` or
-  `…/b/olid/{editionOLID}-{S,M,L}.jpg`. A work OLID is **not** a cover id (the Flutter fallback
-  always 404s) and `?default=false` only adds a request — drop both.
+- Covers: use the precedence in `data-contract.md` §1.1, computed once at write time. A failed
+  load shows the bundled placeholder — never append `?default=false`, never build a URL from a
+  work OLID.
 
 ---
 
@@ -400,8 +401,8 @@ Same protocol as iOS; see `sync-service.md` §3–§4.
 
 - Account creation is explicit, with the consent copy; account UUID shown with a copy button.
 - Key in `EncryptedSharedPreferences` (Keystore-wrapped); never in DataStore plain, never logged.
-- AES-256-GCM, nonce 12 bytes, `AAD = "mosaic/v1\0" + itemId`,
-  `enc_key = HKDF-SHA256(K, salt = accountId, info = "mosaic/payload/v1", 32)`.
+- Crypto parameters (cipher, nonce, AAD, HKDF salt/info) are defined **once** in
+  `sync-service.md` §3.1. Implement exactly that; do not restate or vary them here.
 - Encrypt **at the sync boundary only**; Room keeps plaintext JSON for local use.
 - Pairing: QR (ML Kit or ZXing) or `mosaic://pair` deep link, plus paste-code and reveal-key
   fallbacks. The secret `S` never leaves the device; only `sha256(S)` and the sealed box go to the
@@ -525,7 +526,8 @@ Detail screen, status control, refresh date, story/metadata sections, share, del
 Full Settings, export/import, About, Danger zone, accessibility audit, retention copy.
 
 **Accept:** export → import round-trip into a fresh DB restores counts; TalkBack pass; no hardcoded
-strings outside `strings.xml`.
+strings outside `strings.xml`; an opt-in live API test (`@Tag("live")`, disabled by default) exercises
+the IGDB and Open Library calls without CI secrets (parity row 27).
 
 ### AND9 — Sync client (M2, 1–2 days)
 
@@ -589,21 +591,7 @@ Easy to get subtly wrong when the same product is implemented twice:
 
 ## 16. Do not port these Flutter defects
 
-The canonical list is [`ios-plan.md`](ios-plan.md) §8 (27 rows, each with an acceptance test) and
-applies identically here: dropped IGDB requests, unescaped queries, no cancellation, no
-pagination, the N+1 added-check, sequential sources, eager list rows, whole-tree rebuilds,
-recomputed sorts, re-walked JSON, missing error handling, the one-shot detail fetch, I/O in
-`build()`, force-unwraps, JSON order assumptions, work-OLID covers, broken share text, the
-double-write insert, `isAdded` as persisted state, no uniqueness, the 4 req/s Open Library
-throttle, clock-based token expiry, missing search UX, fixed type sizes, runtime font download.
-
-Android-specific additions:
-
-1. **Share** must use a `FileProvider` (`cache-path`) plus `FLAG_GRANT_READ_URI_PERMISSION` and a
-   `ClipData` entry, or the receiver throws `SecurityException`. Text-only on image failure.
-2. **Edge-to-edge** is mandatory at target 35+; handle `WindowInsets` or the grid slides under the
-   bars.
-3. **Predictive back** needs `enableOnBackInvokedCallback` and NavHost support; verify detail,
-   search and the filter sheet.
-4. **Clipboard**: "copy sync key" warns that other apps may read the clipboard on older Android.
-5. **Runtime font download** is not acceptable; bundle Inter.
+The canonical list is [`parity.md`](parity.md): 27 rows, each with a platform-neutral requirement
+and the Android phase that must satisfy it. Android's platform-specific acceptance (FileProvider,
+edge-to-edge insets, predictive back, clipboard warning, bundled font, lazy rows) is in
+`parity.md` §3.

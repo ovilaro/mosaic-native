@@ -26,19 +26,21 @@ iOS work requires macOS; `android/` and `server/` are cross-platform. The reposi
 LF-normalised (`.gitattributes`) because it is edited from both macOS and Windows.
 
 **Behavioural reference.** The original Flutter app lives at `../mosaic` (AGPL-3.0, a sibling
-checkout). Its behaviour is the source of truth for flows, copy and data semantics — **except**
-where `docs/ios-plan.md` §8 / `docs/android-plan.md` §16 list defects that must not be reproduced.
-Do not modify that project from this one.
+checkout). Its behaviour is the source of truth for flows, copy and data semantics, **except** for
+the 27 defects listed in `docs/parity.md`, which must not be reproduced. Do not modify that project
+from this one.
 
 ## 2. Source of truth, in order
 
 1. `docs/data-contract.md` — payload envelope, DDL, deterministic ids, merge rules, export.
    **It wins over all other documents for data questions.**
 2. `docs/sync-service.md` — protocol, crypto, accounts, pairing, quotas, deployment.
-3. `docs/ios-plan.md`, `docs/android-plan.md`, `docs/server-plan.md` — build order, files,
+3. `docs/parity.md` — the 27 Flutter defects that must **not** be reproduced; each row names
+   the phase that must test it.
+4. `docs/ios-plan.md`, `docs/android-plan.md`, `docs/server-plan.md` — build order, files,
    acceptance gates, tests.
-4. `docs/architecture.md` — system shape, ADRs, non-goals.
-5. `docs/publishing.md` — what may never enter the repository.
+5. `docs/architecture.md` — system shape, ADRs, non-goals.
+6. `docs/publishing.md` — what may never enter the repository.
 
 **Read `docs/STATUS.md` first**: it says where the project is and what the next action is.
 
@@ -91,7 +93,7 @@ Not all of these exist yet — they are the contract each scaffold phase must sa
 cd ios && xcodegen generate
 swift test --package-path ios/Packages/MosaicCore     # fast lane, macOS, no simulator
 xcodebuild -project ios/Mosaic.xcodeproj -scheme Mosaic \
-  -destination 'platform=iOS Simulator,name=iPhone 17' build
+  -destination 'platform=iOS Simulator,name=Mosaic iPhone' build
 
 # Android
 ./gradlew :app:assembleDebug
@@ -156,8 +158,8 @@ Never commit it, never quote it in `docs/`, code, tests or commit messages.
 
 ## 8. Known traps
 
-- The 27 Flutter defects that must not be reintroduced: `docs/ios-plan.md` §8, with Android
-  additions in `docs/android-plan.md` §16.
+- The 27 Flutter defects that must not be reintroduced: `docs/parity.md` (canonical for both
+  clients; each row names the phase that must test it).
 - JSON shapes that break naive parsers (object-or-string, mixed arrays, absent arrays):
   `docs/android-plan.md` §6.2 and `docs/ios-plan.md` §7.
 - Room cannot express a partial index; the full unique index on `(category, api_id)` is correct

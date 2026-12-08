@@ -96,13 +96,13 @@ changes because the grid is one leaf view (`CollectionGridView`).
   the server copy. The app is fully usable without ever touching it.
 - Offline-first local collection; network only for search/detail/images.
 - Dark/light themes matching the existing palette.
-- All fixes listed in §8 (the Flutter backlog must not be re-introduced).
+- All fixes listed in [`parity.md`](parity.md) (the Flutter backlog must not be re-introduced).
 
 ### 3.2 Explicitly out of scope (v1)
 
 - **Personal accounts, profiles, sharing.** Sync accounts are anonymous (no email, password or
   name); they exist only to group the user's encrypted copies on the server.
-- Automatic multi-device sync as part of the app's first nine phases. The service is specced in
+- Automatic multi-device sync as part of IOS0a–IOS9. The service is specced in
   `docs/sync-service.md` and wired in IOS10, but nothing in IOS0a–IOS9 depends on it.
 - iPad/landscape two-pane layout (iPhone only; Flutter's ≥900pt mode is reference material).
 - Hero/zoom animation (allowed as optional polish in IOS8, never a blocker).
@@ -181,7 +181,7 @@ their work in parallel, and it is also the layer that maps 1:1 onto Android late
 
 **XcodeGen, not a hand-edited `.xcodeproj`.** Parallel agents cannot merge a binary
 `project.pbxproj`. `ios/project.yml` is the only project source; `.xcodeproj` is regenerated
-and gitignored. Install with `brew install xcodegen` (not present on this machine yet).
+and gitignored. Install with `brew install xcodegen` (see §4.3).
 
 ### 4.2 `ios/project.yml` requirements
 
@@ -199,21 +199,24 @@ and gitignored. Install with `brew install xcodegen` (not present on this machin
 - Simulator builds: `CODE_SIGNING_ALLOWED=NO`; device builds use the user's team (leave
   `DEVELOPMENT_TEAM` unset in the file, set it in Xcode if a device build is needed).
 
-### 4.3 Toolchain reality on this machine
+### 4.3 Toolchain requirements
 
-- Xcode 27.2 (build 27B52), Swift 6.4.2, Ruby 4.0.10, CocoaPods 1.17.0 (unused).
-- iOS 27.2 simulator **runtime is installed but no simulator devices exist**. Bootstrap must
-  create one:
+Required on any Mac that builds this project:
+
+- Xcode with the **iOS 26 SDK** (or newer) and Swift 6.
+- **XcodeGen** (`brew install xcodegen`): `ios/project.yml` is the source, the `.xcodeproj` is
+  generated and gitignored.
+- One simulator device of the iOS 26+ class, named **`Mosaic iPhone`**:
   ```bash
-  xcrun simctl create "Mosaic iPhone" com.apple.CoreSimulator.SimDeviceType.iPhone-17 \
-      com.apple.CoreSimulator.SimRuntime.iOS-27-2
+  xcrun simctl list runtimes                       # copy the runtime identifier
+  xcrun simctl create "Mosaic iPhone" \
+      com.apple.CoreSimulator.SimDeviceType.iPhone-17 <runtime-identifier>
   ```
-- The minimum target is **iOS 26**, but the only installed runtime is 27.2. The default CI
-  destination stays 27.2; if the exact Liquid Glass appearance on the 26.x release matters,
-  install a 26.x runtime from Xcode's Components pane and run the UI smoke test there once.
-- Not installed: `xcodegen`, `swiftlint`, `swiftformat`, `xcbeautify`. IOS0b installs
-  xcodegen (user-approved `brew install`). Lint/format are optional; do not make the build
-  depend on them.
+- Optional: `swiftlint`, `swiftformat`, `xcbeautify`. Never make the build depend on them.
+
+What is installed on a given machine — Xcode build, runtimes, missing tools — belongs in
+`.machine/<hostname>.md` (template: `docs/machine-setup.example.md`), never here. Do not pin a
+runtime version in CI: the destination is whatever `Mosaic iPhone` resolves to.
 
 ### 4.4 Secrets
 
@@ -440,40 +443,15 @@ The canonical rules — cover URL precedence, `shortDesc`, and the ordered `stor
 
 ---
 
-## 8. Flutter defects that must be fixed in the iOS port
+## 8. Porting requirements
 
-Each row is a requirement with an acceptance test. "Parity" is *not* an excuse to reproduce a
-bug.
+The canonical list — 27 Flutter defects, each with a platform-neutral requirement and the phase
+that must satisfy it — lives in [`parity.md`](parity.md). It applies to iOS and Android equally;
+rows are referenced by number from the tests.
 
-| # | Flutter defect (reference) | iOS requirement |
-|---|---|---|
-| 1 | `IgdbService.search` drops a request made <250 ms after the previous one and returns `[]` (`lib/services/igdb_service.dart:44-54`) | `RateLimiter` actor **awaits** until the interval elapses; a search immediately after another must still return results (unit-tested with an injected clock) |
-| 2 | IGDB query is built by interpolation of the raw term → a `"` breaks the request (`igdb_service.dart:69`) | escape `\` and `"`, strip CR/LF; test with `Gravity Rush ""` and `a\b` |
-| 3 | No cancellation / version guard → slow older search overwrites a newer one | generation counter + `Task` cancellation; test with two stubbed responses returning out of order |
-| 4 | No pagination (IGDB `limit 100`, OL default) | 50/page both sources + `Load more`, dedupe |
-| 5 | N+1 `isApiIdAdded()` per result (`mosaic_data.dart:95-97`) | one bulk added-set query per page |
-| 6 | IGDB and OL queried sequentially (`mosaic_data.dart:61-79`) | concurrent fan-out, interleaved results |
-| 7 | `ListView` built with an eager `for` (`search.dart:76-88`) | `List`/`LazyVStack` with lazy rows |
-| 8 | `notifyListeners()` on every step rebuilds whole trees; `Consumer` wraps the `Scaffold` (`waterfall_items.dart:43`) | GRDB observation scoped to the visible bucket; no global object that rebuilds all tabs |
-| 9 | `getItemsWithStatus()` re-filters and re-sorts on every rebuild (`mosaic_data.dart:125-155`) | SQL `WHERE status = ? AND deleted_at IS NULL ORDER BY …` with indexes |
-| 10 | Computed getters re-traverse nested payloads on every access (`item.dart:98-234`) | `display` snapshot computed once at write time (§5.3) |
-| 11 | Missing error handling in `addOrUpdateItem`/`deleteItemApiId` callers, `init`, `readItems`, share | every async path returns `Result`/throws, UI shows an error and never crashes; store failures are logged via `os.Logger` |
-| 12 | Detail retry impossible: `needsDetailRequest` is cleared even on failure (`mosaic_data.dart:195-198`) | `detail_state`: `pending` → `complete`, or `failed` with a **Retry** button and the flag kept until success |
-| 13 | Side effect during `build()` (`item_detail.dart:31-37`) | load in `.task`/`.onAppear`, never in `body` |
-| 14 | Force unwraps that can crash (`gameType!.type!`, `info.name!`, `firstSentence.value!`, `contributor.role!`, `openLibraryBook.key!`, `coverBig!` in share) | all optionals handled; a malformed payload must render "No title"/omit the row |
-| 15 | `storyInfo`/`itemInfo` rely on ordered `Map` | ordered arrays (`data-contract` §1.1) |
-| 16 | Book covers fall back to a work OLID and use `?default=false` | `data-contract` §1.1 |
-| 17 | Share force-unwraps `coverBig` and downloads with no timeout; text interpolates `null` for a missing summary (`item_detail.dart:44-58`) | share text built safely (omit empty parts); image download with 10 s timeout; on failure share text only |
-| 18 | `Database.write` writes the record twice on insert (`database.dart:60-69`) | single `INSERT ... ON CONFLICT` |
-| 19 | `isAdded` is mutable runtime state on the persisted model | derived from the store (`apiId` set), never persisted |
-| 20 | No duplicate protection; same apiId can be added twice | unique index + resurrection (§5.2) |
-| 21 | Open Library throttled at 250 ms (4 req/s) — above the 3 req/s identified limit (TODO.md) | 400 ms minimum interval (~2.5 req/s), `User-Agent` always sent |
-| 22 | Token validity from a local timestamp; a 401 is not retried (`igdb_auth_result.dart:38`) | expiry = `issued + expires_in - 300`; cache in Keychain; on 401 clear and re-auth once, then fail cleanly |
-| 23 | Search UX gaps: no per-source progress, no retry, no empty state, no recents | per-source progress, retry button, `ContentUnavailableView`s, recents |
-| 24 | Fixed font sizes; images have no accessibility labels; material icons have no VoiceOver value | Dynamic Type via `relativeTo`, `accessibilityLabel` on covers/ribbons, labels on all toolbar buttons |
-| 25 | FAB overlaps the last grid row | bottom content inset of 88 pt in the grid |
-| 26 | `google_fonts` downloads Inter at runtime | Inter bundled; no network needed to render text |
-| 27 | `hurl/` is a separate manual API smoke suite | opt-in exit-test XCUITest gated by `MOSAIC_LIVE_API=1` (keeps API contracts checked without CI secrets) |
+The iOS acceptance details (actor-based rate limiting with an injectable clock, `Task`
+cancellation, `ContentUnavailableView`, Dynamic Type via `relativeTo`, `Transferable` sharing, the
+opt-in live API test) are in `parity.md` §2.
 
 ---
 
@@ -829,6 +807,8 @@ IOS0a ──► IOS0b ──► IOS1 ──► {IOS2, IOS3} ──► IOS4 ─�
                                                      └──► IOS10 (also needs SER1–SER3)
 ```
 
+Canonical sequencing lives in `docs/STATUS.md`; this graph is a summary.
+
 IOS2 and IOS3 are parallel after IOS1; IOS5, IOS6, IOS7 are parallel after IOS4. IOS10 needs IOS2/IOS3 and the
 server milestone SER1–SER3. IOS11 is last. **IOS0a also unblocks AND0/AND1**, so the mobile tracks can
 run on two machines once the contract exists.
@@ -870,8 +850,8 @@ Order of work overall: **iOS app → sync service → Android → hardening + pa
 
 - [ ] `cd ios && xcodegen generate` and a clean build from a fresh clone (after `cp .env.example .env`).
 - [ ] `swift test --package-path ios/Packages/MosaicCore` green, < 15 s.
-- [ ] `xcodebuild test -project ios/Mosaic.xcodeproj -scheme Mosaic` (unit + UI smoke) green on the iOS 27.2 simulator.
-- [ ] All 27 rows of §8 covered by a test or a manual QA step.
+- [ ] `xcodebuild test -project ios/Mosaic.xcodeproj -scheme Mosaic` (unit + UI smoke) green on a `Mosaic iPhone` simulator (iOS 26+).
+- [ ] All 27 rows of [`parity.md`](parity.md) covered by a test or a manual QA step.
 - [ ] iOS 26 Liquid Glass chrome; content surfaces solid; Reduce Transparency and Increase
       Contrast verified on every screen.
 - [ ] Light/dark/system, VoiceOver, Dynamic Type XXXL verified by hand.
