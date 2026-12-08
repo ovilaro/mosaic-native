@@ -75,7 +75,7 @@ The repository supports several agents working at once, but only with strict fil
 | `shared/**`, `docs/**`, `README.md`, `AGENTS.md`, `.github/**`, root config | orchestrator only |
 | `server/**` | server tasks SER1–SER9 |
 | `android/**` | Android tasks AND0–AND9 |
-| `ios/**` | iOS phases IOS0–IOS11 |
+| `ios/**` | iOS phases IOS0a–IOS11 |
 
 - **Never two agents in the same file.**
 - A subagent touches only its own tree; cross-tree changes go through the orchestrator.

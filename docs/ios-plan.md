@@ -103,7 +103,7 @@ changes because the grid is one leaf view (`CollectionGridView`).
 - **Personal accounts, profiles, sharing.** Sync accounts are anonymous (no email, password or
   name); they exist only to group the user's encrypted copies on the server.
 - Automatic multi-device sync as part of the app's first nine phases. The service is specced in
-  `docs/sync-service.md` and wired in IOS10, but nothing in IOS0–IOS9 depends on it.
+  `docs/sync-service.md` and wired in IOS10, but nothing in IOS0a–IOS9 depends on it.
 - iPad/landscape two-pane layout (iPhone only; Flutter's ≥900pt mode is reference material).
 - Hero/zoom animation (allowed as optional polish in IOS8, never a blocker).
 - Widgets, App Intents, Spotlight, Handoff, notifications.
@@ -211,7 +211,7 @@ and gitignored. Install with `brew install xcodegen` (not present on this machin
 - The minimum target is **iOS 26**, but the only installed runtime is 27.2. The default CI
   destination stays 27.2; if the exact Liquid Glass appearance on the 26.x release matters,
   install a 26.x runtime from Xcode's Components pane and run the UI smoke test there once.
-- Not installed: `xcodegen`, `swiftlint`, `swiftformat`, `xcbeautify`. IOS0 installs
+- Not installed: `xcodegen`, `swiftlint`, `swiftformat`, `xcbeautify`. IOS0b installs
   xcodegen (user-approved `brew install`). Lint/format are optional; do not make the build
   depend on them.
 
@@ -695,7 +695,7 @@ This project is also the learning vehicle, so every phase ends with a one-paragr
 
 | Phase | Concepts | Exercise |
 |---|---|---|
-| IOS0 | XcodeGen, SPM, asset catalogs, PrivacyInfo | build a throwaway `MasonryLayout` spike; measure `sizeThatFits` |
+| IOS0b | XcodeGen, SPM, asset catalogs, PrivacyInfo | build a throwaway `MasonryLayout` spike; measure `sizeThatFits` |
 | IOS1 | Codable, optional types, JSON quirks | make a fixture with `description` as string *and* object and make both decode |
 | IOS2 | SQL, migrations, indexes, observation | drop the unique index, insert a duplicate, restore it |
 | IOS3 | Swift concurrency, actors, cancellation, rate limiting | reproduce the Flutter dropped-request bug, then prove the actor fixes it |
@@ -731,7 +731,7 @@ Gate: `cd ios && xcodegen generate` → `swift build --package-path ios/Packages
 Simulator,name=Mosaic iPhone' build` all succeed. `MasonryLayout` has a snapshot-free unit test
 (heights/columns via `sizeThatFits`).
 
-`shared/openapi.yaml` is **not** a IOS0 artifact: it is generated from the server's Zod schemas in
+`shared/openapi.yaml` is **not** an IOS0b artifact: it is generated from the server's Zod schemas in
 SER1. Do not hand-write it.
 
 ### IOS1 — Models and payload (blocking for IOS2/IOS3; parallel with AND1 after IOS0a)
@@ -840,7 +840,7 @@ rather than one long march:
 
 | Milestone | Content | Why now |
 |---|---|---|
-| **M1 — TestFlight** | IOS0–IOS7 + a minimal Settings screen (appearance only). Complete offline collection app. | something real to show and to put on a CV, months before the service exists |
+| **M1 — TestFlight** | IOS0a–IOS7 + a minimal Settings screen (appearance only). Complete offline collection app. | something real to show and to put on a CV, months before the service exists |
 | **M2 — live sync** | service SER1–SER7, then IOS10 (client). Two paired simulators converge. | the headline technical story |
 | **M3 — App Store** | IOS8 (full Settings, sync UI, export/import, accessibility), IOS9 QA, store metadata | public release, AGPL publication |
 | **M4 — portfolio** | IOS11 packaging, SER8–SER9 observability/DR, Android next | the polished narrative + second platform |

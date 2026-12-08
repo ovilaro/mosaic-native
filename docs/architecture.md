@@ -12,7 +12,7 @@ Companion documents:
 | `docs/sync-service.md` | sync API spec (crypto, accounts, pairing, quotas, deployment) |
 | `docs/server-plan.md` | server implementation brief (tasks SER1–SER9, CI, acceptance gates) |
 | `docs/android-plan.md` | Android implementation brief (modules, Room, Retrofit, phases AND0–AND9) |
-| `docs/adr/` | one file per decision (created in IOS0 from the index below) |
+| `docs/adr/` | one file per decision (created in IOS0b from the index below) |
 
 ---
 
@@ -195,7 +195,7 @@ jitter). Payloads are encrypted before sending and decrypted after receiving.
 
 ## 7. ADR index
 
-Written as `docs/adr/NNNN-title.md` in IOS0; each is one page: context, decision, consequences.
+Written as `docs/adr/NNNN-title.md` in IOS0b; each is one page: context, decision, consequences.
 
 | # | Decision | Core rationale |
 |---|---|---|

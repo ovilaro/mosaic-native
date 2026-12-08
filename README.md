@@ -7,8 +7,9 @@ Search IGDB and Open Library, add a game or book to *Not Started*, *In Progress*
 browse a masonry shelf of cover art, and keep everything on your device. Sync is opt-in: your
 collection is encrypted on the device before it is uploaded, and the server cannot read it.
 
-**Status:** specifications complete — implementation starts at phase **IOS0** (iOS), **SER1** (sync
-service) and **AND0** (Android). The documents in [`docs/`](docs/) are the source of truth.
+**Status:** specifications complete, no code yet. Implementation starts with **IOS0a** (the shared
+contract), then **IOS0b** (iOS) and **AND0** (Android) in parallel; the sync service begins at
+**SER1**. The documents in [`docs/`](docs/) are the source of truth.
 
 ---
 
@@ -94,7 +95,7 @@ mosaic-native/
 
 | Track | Phases | Milestone |
 |---|---|---|
-| iOS | IOS0–IOS11 | TestFlight build after IOS7; App Store after IOS9 |
+| iOS | IOS0a–IOS11 | TestFlight build after IOS7; App Store after IOS9 |
 | Sync service | SER1–SER9 | two devices converging |
 | Android | AND0–AND9 | offline app, then sync |
 
