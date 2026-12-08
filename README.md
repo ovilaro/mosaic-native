@@ -1,0 +1,108 @@
+# Mosaic
+
+A local-first catalog for your games and books. Native **iOS** and **Android** clients, an
+optional **end-to-end encrypted** sync service, and no account required.
+
+Search IGDB and Open Library, add a game or book to *Not Started*, *In Progress* or *Finished*,
+browse a masonry shelf of cover art, and keep everything on your device. Sync is opt-in: your
+collection is encrypted on the device before it is uploaded, and the server cannot read it.
+
+**Status:** specifications complete — implementation starts at phase **IOS0** (iOS), **SER1** (sync
+service) and **AND0** (Android). The documents in [`docs/`](docs/) are the source of truth.
+
+---
+
+## What it does
+
+- **Search and add** — games via IGDB, books via Open Library.
+- **Three shelves** — Not Started, In Progress, Finished, with a waterfall grid of covers.
+- **Detail** — cover, description, story excerpts, metadata, status change, share, delete.
+- **Filters and sort** — by category, and by date added or modified, ascending or descending.
+- **Offline-first** — the collection lives in a local database; the app is fully usable in
+  airplane mode and without ever touching the network.
+- **Themes** — light, dark, or follow the system.
+- **Export / import** — a readable JSON file that moves a collection between devices and platforms.
+- **Optional sync** — an anonymous account, a sync key, QR pairing, and encrypted payloads.
+
+## How it works
+
+```mermaid
+flowchart LR
+  IOS["iOS<br/>SwiftUI · Liquid Glass · GRDB"]
+  AND["Android<br/>Compose · M3 Expressive · Room"]
+  CF["Edge tunnel<br/>TLS"]
+  API["mosaic sync API<br/>TypeScript · Fastify"]
+  PG[("Postgres")]
+  OBJ[("Encrypted backups")]
+  UP["IGDB · Open Library<br/>(device-direct)"]
+
+  IOS -->|"ciphertext + sync key"| CF --> API --> PG
+  AND -->|"ciphertext + sync key"| CF
+  PG -->|"WAL archive"| OBJ
+  IOS --> UP
+  AND --> UP
+```
+
+Three deliberate choices shape everything:
+
+1. **The devices are the source of truth.** The server is a convenient rendezvous, never a
+   dependency. Every screen works with it switched off.
+2. **The server is blind.** Items are AES-256-GCM encrypted on device; the service stores opaque
+   blobs keyed by a hash of a sync key. Pairing relays a sealed box the server cannot open.
+3. **One contract, many clients.** `shared/` defines the payload, the SQL DDL, deterministic item
+   ids and merge rules. iOS, Android and the service are tested against the same fixtures, so the
+   clients cannot silently diverge.
+
+## Repository layout
+
+```
+mosaic-native/
+├── ios/        SwiftUI app + MosaicCore Swift package (GRDB, networking, sync)
+├── android/    Jetpack Compose app (Hilt, Retrofit, Room)
+├── server/     sync API (TypeScript, Fastify, Zod, Postgres)
+├── shared/     contract: OpenAPI, SQL schema, payload schema, fixtures
+└── docs/       architecture, plans, ADRs, runbooks
+```
+
+## Documentation
+
+| Document | Read it for |
+|---|---|
+| [`docs/STATUS.md`](docs/STATUS.md) | current phase, next action, sequencing rules |
+| [`docs/architecture.md`](docs/architecture.md) | system diagram, repo layout, runtime topology, ADR index |
+| [`docs/data-contract.md`](docs/data-contract.md) | payload envelope, DDL, deterministic ids, merge rules, export format |
+| [`docs/ios-plan.md`](docs/ios-plan.md) | iOS implementation brief: decisions, phases, Liquid Glass UI, test plan |
+| [`docs/android-plan.md`](docs/android-plan.md) | Android implementation brief: modules, Room, Retrofit, M3 Expressive |
+| [`docs/sync-service.md`](docs/sync-service.md) | sync protocol, crypto, threat model, accounts, quotas |
+| [`docs/server-plan.md`](docs/server-plan.md) | server implementation brief: tasks, CI, acceptance gates |
+| [`docs/publishing.md`](docs/publishing.md) | repo hygiene and the pre-public audit |
+| [`docs/machine-setup.example.md`](docs/machine-setup.example.md) | template for the gitignored per-machine tool notes |
+| [`AGENTS.md`](AGENTS.md) | rules for contributors and AI agents working in this repo |
+
+## Principles
+
+- Offline first; sync is a convenience and its absence is never an error.
+- Accounts are anonymous and optional: no email, password or name.
+- The sync key is the only credential. Lose it and the server copy is unreachable — the app says
+  so before you create an account.
+- No device list. Revocation is rotating the key, and the UI says that instead of pretending
+  otherwise.
+- Server data is deleted after 12 months of inactivity, with an in-app warning first.
+- No analytics, no tracking, no third-party SDKs in the clients.
+
+## Roadmap
+
+| Track | Phases | Milestone |
+|---|---|---|
+| iOS | IOS0–IOS11 | TestFlight build after IOS7; App Store after IOS9 |
+| Sync service | SER1–SER9 | two devices converging |
+| Android | AND0–AND9 | offline app, then sync |
+
+## Licence
+
+AGPL-3.0 — see [`LICENSE`](LICENSE). The app is a derivative work of the original Flutter
+project, so the same licence applies; the network-use clause is why the service source lives here
+too.
+
+Product data comes from [IGDB](https://www.igdb.com/) (*Powered by IGDB*) and
+[Open Library](https://openlibrary.org/). Their terms and attribution requirements apply.

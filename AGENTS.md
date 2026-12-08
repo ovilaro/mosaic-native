@@ -1,0 +1,174 @@
+# AGENTS.md
+
+Guidance for AI agents and humans working in this repository. Read this first, then the
+document that owns the area you are touching.
+
+## 1. What this repository is
+
+One monorepo for the native Mosaic clients and their sync service:
+
+```
+ios/      SwiftUI app + MosaicCore Swift package (GRDB, URLSession, sync)
+android/  Jetpack Compose app (Hilt, Retrofit, Room)
+server/   sync API (TypeScript, Fastify, Zod, Postgres)
+shared/   the contract: OpenAPI, SQL schema, payload schema, fixtures
+docs/     architecture, plans, ADRs, runbooks
+```
+
+Phase IDs: `IOS*` iOS client, `AND*` Android client, `SER*` sync service, `M*` product milestones.
+
+Current state: **specifications complete, code not started.** Work begins with **IOS0a** (contract
+artefacts in `shared/`), then iOS **IOS0b** and Android **AND0** in parallel; the server starts at
+**SER1** against the private dev host. Do not assume a file exists because a plan names it.
+Current phase and next action: [`docs/STATUS.md`](docs/STATUS.md).
+
+iOS work requires macOS; `android/` and `server/` are cross-platform. The repository is
+LF-normalised (`.gitattributes`) because it is edited from both macOS and Windows.
+
+**Behavioural reference.** The original Flutter app lives at `../mosaic` (AGPL-3.0, a sibling
+checkout). Its behaviour is the source of truth for flows, copy and data semantics — **except**
+where `docs/ios-plan.md` §8 / `docs/android-plan.md` §16 list defects that must not be reproduced.
+Do not modify that project from this one.
+
+## 2. Source of truth, in order
+
+1. `docs/data-contract.md` — payload envelope, DDL, deterministic ids, merge rules, export.
+   **It wins over all other documents for data questions.**
+2. `docs/sync-service.md` — protocol, crypto, accounts, pairing, quotas, deployment.
+3. `docs/ios-plan.md`, `docs/android-plan.md`, `docs/server-plan.md` — build order, files,
+   acceptance gates, tests.
+4. `docs/architecture.md` — system shape, ADRs, non-goals.
+5. `docs/publishing.md` — what may never enter the repository.
+
+**Read `docs/STATUS.md` first**: it says where the project is and what the next action is.
+
+If code and docs disagree, stop and fix the wrong one **in the same change**. A silent divergence
+is worse than a missing feature.
+
+## 3. Hard rules
+
+- **Never commit secrets.** `.env` is gitignored; only `.env.example` is tracked. Never print a key
+  in logs, tests, fixtures or error messages.
+- **Write for a public repository.** No hostnames, IPs, hardware models, provider accounts, SSH
+  details or absolute paths. Ops facts live in a private note — see `docs/publishing.md`. The only
+  exception is the gitignored `.machine/<hostname>.md`.
+- **Never edit generated files:** `ios/Mosaic.xcodeproj`, `ios/Mosaic/Generated/Secrets.swift`,
+  Room schemas under `android/**/schemas`, generated OpenAPI (`shared/openapi.yaml` — edit the Zod
+  schemas instead), `Package.resolved` (regenerate, don't hand-edit).
+- **No git history mutation** (`add`, `commit`, `amend`, `push`, `rebase`) unless the user asks in
+  that request.
+- **Contract-first.** A change to `shared/` requires: the doc, the fixtures, and passing tests in
+  every client affected, in one change.
+- **No server-side plaintext.** The service never decrypts, logs or inspects item content. Any
+  feature requiring it is a design change, not an implementation detail.
+- **No accounts with credentials.** Anonymous accounts only: account UUID + sync key. No email,
+  password, OAuth or device list.
+- **No force-unwraps / `!!` / `as!` on API data.** Malformed payloads render a fallback, not a crash.
+- **No ORM** on the server. SQL stays visible in `server/src/db/`.
+
+## 4. Ownership and parallel work
+
+The repository supports several agents working at once, but only with strict file ownership.
+
+| Area | Owner |
+|---|---|
+| `shared/**`, `docs/**`, `README.md`, `AGENTS.md`, `.github/**`, root config | orchestrator only |
+| `server/**` | server tasks SER1–SER9 |
+| `android/**` | Android tasks AND0–AND9 |
+| `ios/**` | iOS phases IOS0–IOS11 |
+
+- **Never two agents in the same file.**
+- A subagent touches only its own tree; cross-tree changes go through the orchestrator.
+- Migrations, version catalogs and project specs (`ios/project.yml`, `gradle/libs.versions.toml`)
+  are owned by the phase that creates them; later phases add, never rewrite.
+
+## 5. Commands
+
+Not all of these exist yet — they are the contract each scaffold phase must satisfy.
+
+```bash
+# iOS
+cd ios && xcodegen generate
+swift test --package-path ios/Packages/MosaicCore     # fast lane, macOS, no simulator
+xcodebuild -project ios/Mosaic.xcodeproj -scheme Mosaic \
+  -destination 'platform=iOS Simulator,name=iPhone 17' build
+
+# Android
+./gradlew :app:assembleDebug
+./gradlew testDebugUnitTest :app:lintDebug
+
+# Server
+cd server && pnpm install
+pnpm typecheck && pnpm lint && pnpm test
+pnpm migrate && pnpm dev
+```
+
+**Server work targets the private dev host** over an SSH tunnel (`docs/server-plan.md` §4.1):
+Postgres and the API run there, laptops edit and test. Docker on a laptop is optional; Node 22 +
+pnpm are not. Never expose the dev database and never put production data on the dev host.
+
+**Machine state is per-machine and gitignored.** Before the first build on a computer, read
+`.machine/<hostname>.md`; if it does not exist, create it from
+[`docs/machine-setup.example.md`](docs/machine-setup.example.md). It records installed tool
+versions, SDK paths and known breakages — absolute paths are acceptable there and **only** there.
+Never commit it, never quote it in `docs/`, code, tests or commit messages.
+
+## 6. Conventions
+
+**Swift / iOS**
+
+- Swift 6 language mode, strict concurrency, warnings as errors.
+- `MosaicCore` must not import SwiftUI or UIKit — it builds and tests on macOS.
+- Value types for domain models; one actor owns the database; view models are `@MainActor
+  @Observable`.
+- System controls, Liquid Glass on chrome only. No Material look-alikes (ADR 0002, 0019).
+- Enums use the Flutter raw values (`notStarted`, `game`, …).
+
+**Kotlin / Android**
+
+- Compose only; Material 3 **Expressive**; brand palette with an opt-in Material You toggle.
+- `:core:model` has no Android imports; `:app` has no SQL and no HTTP.
+- Hilt for DI, Retrofit + OkHttp for HTTP, Room for storage, Coil for images.
+- No `TypeConverter` for core columns; user-visible strings in `strings.xml`.
+- Metadata order is `List<Pair<String, String>>`, never `Map`.
+
+**TypeScript / server**
+
+- `strict`, no `any` outside fixtures, Zod for every boundary.
+- Plain SQL in `src/db/*`; transactions for multi-row writes; `SELECT … FOR UPDATE` for `rev`.
+- `pino` only; never `console.log`; never log keys, `pairId` or ciphertext.
+
+**Cross-cutting**
+
+- Conflict resolution uses **server `rev`**, never device clocks.
+- `updated_at` is sync metadata; `modified_at` is user-facing.
+- Every write that changes content also updates `updated_at` and recomputes the `display` snapshot.
+- Deterministic ids: `UUIDv5(namespace, "<category>:<apiId>")` (`data-contract.md` §3).
+
+## 7. Testing bar
+
+- Every logic-bearing change ships with tests; “trivial” is not an exemption for merge, crypto,
+  quota, parsing or id code.
+- The shared fixtures are the contract: `shared/fixtures/{identity,api,merge}` must be executed by
+  both clients, not copied.
+- In your summary, name the commands you ran and their result. Never claim a test passed without
+  running it.
+
+## 8. Known traps
+
+- The 27 Flutter defects that must not be reintroduced: `docs/ios-plan.md` §8, with Android
+  additions in `docs/android-plan.md` §16.
+- JSON shapes that break naive parsers (object-or-string, mixed arrays, absent arrays):
+  `docs/android-plan.md` §6.2 and `docs/ios-plan.md` §7.
+- Room cannot express a partial index; the full unique index on `(category, api_id)` is correct
+  because ids are deterministic (`docs/android-plan.md` §5.1).
+- Rotation must re-encrypt the item set atomically; a hash swap alone bricks the data
+  (`docs/sync-service.md` §3.2).
+
+## 9. Definition of done for any change
+
+- [ ] The owning document is updated if behaviour, schema, protocol or a decision changed.
+- [ ] Fixtures and tests updated together; all affected suites green.
+- [ ] No secret, hostname or absolute path added.
+- [ ] No generated file edited by hand.
+- [ ] The public-facing story still makes sense: README claims match reality.
