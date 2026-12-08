@@ -16,14 +16,13 @@ live so a fresh session does not waste an hour rediscovering them.
 |---|---|---|
 | iOS | Xcode with an iOS 26+ SDK | |
 | iOS | `xcodegen` (`brew install xcodegen`) | |
-| iOS | At least one iOS simulator device created | |
+| iOS | One simulator device named `Mosaic iPhone` created (see [`ios-plan.md`](ios-plan.md) §4.3) | |
 | iOS | `swift` 6.x on PATH | |
 | Android | JDK 17 or newer (Android Studio JBR is fine) | |
 | Android | Android SDK + `adb` | |
 | Android | `ANDROID_HOME` / `local.properties` able to find the SDK | |
-| Server | Node 22 LTS | |
-| Server | `pnpm` | |
-| Server | Node 22 + pnpm (to edit and test) | |
+| Android | On Windows: `local.properties` points at the SDK (no `ANDROID_HOME` needed) | |
+| Server | Node 22 LTS + `pnpm` (to edit and test) | |
 | Server | Docker + Compose (optional; the dev host runs Postgres/API) | |
 | Server | SSH access to the dev host, tunnel ports 5432/8080 | |
 | All | Repository `.env` present with the three API values | |
@@ -37,6 +36,7 @@ live so a fresh session does not waste an hour rediscovering them.
 Last verified: YYYY-MM-DD
 OS / arch:
 Shell:
+Package manager (Homebrew / winget / scoop):
 Working copy: <absolute path>   ← keep this file gitignored; absolute paths are fine here
 
 ## iOS
