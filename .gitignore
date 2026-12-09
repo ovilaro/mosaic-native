@@ -12,6 +12,7 @@ secrets/
 ios/Mosaic.xcodeproj/
 ios/Mosaic/Generated/
 ios/Mosaic/Info.plist
+ios/Local.xcconfig
 DerivedData/
 build/
 *.xcuserstate

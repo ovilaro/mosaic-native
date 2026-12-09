@@ -1,0 +1,9 @@
+// Shared signing defaults for the app target.
+//
+// Team IDs are machine-local and must never enter the repository: put yours in
+// Local.xcconfig (gitignored) as `DEVELOPMENT_TEAM = ABCDE12345`. The include is
+// optional, so a fresh clone still generates and builds for the simulator.
+CODE_SIGN_STYLE = Automatic
+DEVELOPMENT_TEAM =
+PRODUCT_BUNDLE_IDENTIFIER = app.mosaic-native.ios
+#include? "Local.xcconfig"

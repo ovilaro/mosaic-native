@@ -489,6 +489,8 @@ green lint + unit tests.
 Gradle 9.5/AGP/Kotlin, version catalog, four modules, Hilt wiring, `MosaicTheme` (brand + dynamic
 toggle stub), empty `NavHost`, CI workflow, `local.properties` → BuildConfig, `.gitignore` check,
 placeholder app icon from the Flutter art, `shared/` fixture access via a Gradle `sourceSets` copy.
+The applicationId is `app.mosaic_native.android`: Android IDs allow only letters, digits and
+underscores, so the iOS bundle id's hyphen cannot be reused verbatim.
 
 **Accept:** `./gradlew :app:assembleDebug testDebugUnitTest lintDebug` green; app launches to an
 empty shell with four tabs.

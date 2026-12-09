@@ -54,6 +54,8 @@ is worse than a missing feature.
 - **Write for a public repository.** No hostnames, IPs, hardware models, provider accounts, SSH
   details or absolute paths. Ops facts live in a private note — see `docs/publishing.md`. The only
   exception is the gitignored `.machine/<hostname>.md`.
+- **Signing is machine-local.** A team ID and provisioning profile belong in the gitignored
+  `ios/Local.xcconfig`, never in `project.yml`, a commit or a log.
 - **Keep `README.md` honest.** Whenever a change alters what exists, what is next, or how something
   is built, update the status line and every affected README section in the same change. A stale
   README is a bug, not documentation debt.
@@ -152,6 +154,8 @@ Never commit it, never quote it in `docs/`, code, tests or commit messages.
 - `updated_at` is sync metadata; `modified_at` is user-facing.
 - Every write that changes content also updates `updated_at` and recomputes the `display` snapshot.
 - Deterministic ids: `UUIDv5(namespace, "<category>:<apiId>")` (`data-contract.md` §3).
+- App IDs: iOS `app.mosaic-native.ios`, Android `app.mosaic_native.android` (Android IDs allow only
+  letters, digits and underscores, so they cannot match character-for-character).
 
 ## 7. Testing bar
 
