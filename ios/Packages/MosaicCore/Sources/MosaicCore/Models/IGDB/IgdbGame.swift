@@ -42,6 +42,21 @@ public struct IgdbGame: Codable, Equatable, Sendable {
         self.themes = themes
     }
 
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decodeIfPresent(Int.self, forKey: .id)
+        name = try container.decodeIfPresent(String.self, forKey: .name)
+        cover = try container.decodeIfPresent(IgdbCover.self, forKey: .cover)
+        firstReleaseDate = try container.decodeIfPresent(Int.self, forKey: .firstReleaseDate)
+        gameType = try container.decodeIfPresent(IgdbGameType.self, forKey: .gameType)
+        gameModes = try container.decodeLossyArray(IgdbNamed.self, forKey: .gameModes)
+        genres = try container.decodeLossyArray(IgdbNamed.self, forKey: .genres)
+        platforms = try container.decodeLossyArray(IgdbNamed.self, forKey: .platforms)
+        summary = try container.decodeIfPresent(String.self, forKey: .summary)
+        storyline = try container.decodeIfPresent(String.self, forKey: .storyline)
+        themes = try container.decodeLossyArray(IgdbNamed.self, forKey: .themes)
+    }
+
     private enum CodingKeys: String, CodingKey {
         case id, name, cover, genres, platforms, summary, storyline, themes
         case firstReleaseDate = "first_release_date"

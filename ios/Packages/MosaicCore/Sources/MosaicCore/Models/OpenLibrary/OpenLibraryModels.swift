@@ -21,7 +21,7 @@ public struct OpenLibrarySearchResponse: Codable, Equatable, Sendable {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         numFound = try container.decodeIfPresent(Int.self, forKey: .numFound)
-        docs = try container.decodeIfPresent([OpenLibrarySearchDoc].self, forKey: .docs) ?? []
+        docs = try container.decodeLossyArray(OpenLibrarySearchDoc.self, forKey: .docs) ?? []
     }
 }
 
@@ -58,6 +58,19 @@ public struct OpenLibrarySearchDoc: Codable, Equatable, Sendable {
         self.editions = editions
     }
 
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        key = try container.decodeIfPresent(String.self, forKey: .key)
+        title = try container.decodeIfPresent(String.self, forKey: .title)
+        authorName = try container.decodeLossyArray(String.self, forKey: .authorName)
+        firstPublishYear = try container.decodeIfPresent(Int.self, forKey: .firstPublishYear)
+        numberOfPagesMedian = try container.decodeIfPresent(Int.self, forKey: .numberOfPagesMedian)
+        subject = try container.decodeLossyArray(String.self, forKey: .subject)
+        place = try container.decodeLossyArray(String.self, forKey: .place)
+        person = try container.decodeLossyArray(String.self, forKey: .person)
+        editions = try container.decodeIfPresent(OpenLibraryEditions.self, forKey: .editions)
+    }
+
     private enum CodingKeys: String, CodingKey {
         case key, title, subject, place, person, editions
         case authorName = "author_name"
@@ -73,6 +86,12 @@ public struct OpenLibraryEditions: Codable, Equatable, Sendable {
     public init(numFound: Int? = nil, docs: [OpenLibraryEditionDoc]? = nil) {
         self.numFound = numFound
         self.docs = docs
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        numFound = try container.decodeIfPresent(Int.self, forKey: .numFound)
+        docs = try container.decodeLossyArray(OpenLibraryEditionDoc.self, forKey: .docs)
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -110,6 +129,17 @@ public struct OpenLibraryEditionDoc: Codable, Equatable, Sendable {
         self.isbn = isbn
     }
 
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        key = try container.decodeIfPresent(String.self, forKey: .key)
+        title = try container.decodeIfPresent(String.self, forKey: .title)
+        subtitle = try container.decodeIfPresent(String.self, forKey: .subtitle)
+        coverI = try container.decodeIfPresent(Int.self, forKey: .coverI)
+        publishDate = try container.decodeLossyArray(String.self, forKey: .publishDate)
+        authorName = try container.decodeLossyArray(String.self, forKey: .authorName)
+        isbn = try container.decodeLossyArray(String.self, forKey: .isbn)
+    }
+
     private enum CodingKeys: String, CodingKey {
         case key, title, subtitle, isbn
         case coverI = "cover_i"
@@ -137,6 +167,15 @@ public struct OpenLibraryWork: Codable, Equatable, Sendable {
         self.description = description
         self.firstSentence = firstSentence
         self.excerpts = excerpts
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        key = try container.decodeIfPresent(String.self, forKey: .key)
+        title = try container.decodeIfPresent(String.self, forKey: .title)
+        description = try container.decodeIfPresent(FlexibleText.self, forKey: .description)
+        firstSentence = try container.decodeIfPresent(FlexibleText.self, forKey: .firstSentence)
+        excerpts = try container.decodeLossyArray(OpenLibraryExcerpt.self, forKey: .excerpts)
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -232,6 +271,20 @@ public struct OpenLibraryEdition: Codable, Equatable, Sendable {
         self.isbn10 = isbn10
         self.isbn13 = isbn13
         self.contributors = contributors
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        key = try container.decodeIfPresent(String.self, forKey: .key)
+        title = try container.decodeIfPresent(String.self, forKey: .title)
+        subtitle = try container.decodeIfPresent(String.self, forKey: .subtitle)
+        publishers = try container.decodeLossyArray(String.self, forKey: .publishers)
+        contributions = try container.decodeLossyArray(OpenLibraryContribution.self, forKey: .contributions)
+        physicalFormat = try container.decodeIfPresent(String.self, forKey: .physicalFormat)
+        numberOfPages = try container.decodeIfPresent(Int.self, forKey: .numberOfPages)
+        isbn10 = try container.decodeLossyArray(String.self, forKey: .isbn10)
+        isbn13 = try container.decodeLossyArray(String.self, forKey: .isbn13)
+        contributors = try container.decodeLossyArray(OpenLibraryContributor.self, forKey: .contributors)
     }
 
     private enum CodingKeys: String, CodingKey {

@@ -46,30 +46,10 @@ public struct ItemPayload: Codable, Equatable, Sendable {
 
     public var raw: JSONValue
 
+    /// The storage constructor. `raw` is the upstream object tree and is kept
+    /// verbatim; typed models decode from it but never replace it.
     public init(raw: JSONValue) {
         self.raw = raw
-    }
-
-    public init(game: IgdbGame, display: DisplaySnapshot) throws {
-        raw = .object([
-            "schemaVersion": .number(Double(Self.currentSchemaVersion)),
-            "category": .string(ItemCategory.game.rawValue),
-            "apiId": .string(game.id.map(String.init) ?? ""),
-            "game": try JSONValue(game),
-            "book": .null,
-            "display": try JSONValue(display),
-        ])
-    }
-
-    public init(book: BookContent, display: DisplaySnapshot) throws {
-        raw = .object([
-            "schemaVersion": .number(Double(Self.currentSchemaVersion)),
-            "category": .string(ItemCategory.book.rawValue),
-            "apiId": .string(book.search.key ?? ""),
-            "game": .null,
-            "book": try JSONValue(book),
-            "display": try JSONValue(display),
-        ])
     }
 
     public init(from decoder: Decoder) throws {

@@ -50,16 +50,20 @@ public struct Item: Identifiable, Equatable, Sendable {
     }
 
     /// A new, unsynced item: deterministic id, `rev = 0`, `dirty = 1`.
+    /// Books default to `.pending` (their work/edition details arrive after
+    /// search); games default to `.complete`.
     public static func make(
         payload: ItemPayload,
         status: ItemStatus = .notStarted,
-        detailState: DetailState = .complete,
+        detailState: DetailState? = nil,
         now: Date = Date()
     ) throws -> Item {
         try payload.validate()
         guard let category = payload.category, let apiId = payload.apiId, !apiId.isEmpty else {
             throw PayloadError.malformedEnvelope("category/apiId")
         }
+        // A book from search still needs its work/edition; a game arrives complete.
+        let resolvedDetailState = detailState ?? (category == .book ? .pending : .complete)
         return Item(
             id: ItemID.make(category: category, apiId: apiId),
             apiId: apiId,
@@ -67,7 +71,7 @@ public struct Item: Identifiable, Equatable, Sendable {
             status: status,
             createdAt: now,
             modifiedAt: now,
-            detailState: detailState,
+            detailState: resolvedDetailState,
             payload: payload,
             updatedAt: now,
             deletedAt: nil,

@@ -8,7 +8,7 @@ import Foundation
 public enum JSONValue: Codable, Equatable, Sendable {
     case null
     case bool(Bool)
-    case number(Double)
+    case number(Decimal)
     case string(String)
     case array([JSONValue])
     case object([String: JSONValue])
@@ -19,7 +19,7 @@ public enum JSONValue: Codable, Equatable, Sendable {
             self = .null
         } else if let value = try? container.decode(Bool.self) {
             self = .bool(value)
-        } else if let value = try? container.decode(Double.self) {
+        } else if let value = try? container.decode(Decimal.self) {
             self = .number(value)
         } else if let value = try? container.decode(String.self) {
             self = .string(value)
@@ -67,13 +67,16 @@ public enum JSONValue: Codable, Equatable, Sendable {
     }
 
     public var intValue: Int? {
-        guard case .number(let value) = self, value.rounded() == value else { return nil }
-        return Int(value)
+        guard case .number(let value) = self else { return nil }
+        let number = NSDecimalNumber(decimal: value)
+        let int64 = number.int64Value
+        guard number == NSDecimalNumber(value: Int(int64)) else { return nil }
+        return Int(exactly: int64)
     }
 
     public var doubleValue: Double? {
         guard case .number(let value) = self else { return nil }
-        return value
+        return NSDecimalNumber(decimal: value).doubleValue
     }
 
     public var boolValue: Bool? {

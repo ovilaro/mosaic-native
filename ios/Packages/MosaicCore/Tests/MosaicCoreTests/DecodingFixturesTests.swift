@@ -90,4 +90,39 @@ struct DecodingFixturesTests {
         #expect(details.contributors?.first?.role == "Translator")
         #expect(details.physicalFormat == "hardcover")
     }
+
+    @Test("null and mixed array entries are dropped, not fatal")
+    func lossyArrays() throws {
+        let searchJSON = #"""
+        {
+          "numFound": 1,
+          "docs": [{
+            "key": "/works/OL1W",
+            "author_name": [null, "A", 3],
+            "subject": [null, "S"],
+            "place": null
+          }]
+        }
+        """#
+        let search = try JSONDecoder().decode(
+            OpenLibrarySearchResponse.self,
+            from: Data(searchJSON.utf8)
+        )
+        #expect(search.docs.count == 1)
+        #expect(search.docs[0].authorName == ["A"])
+        #expect(search.docs[0].subject == ["S"])
+        #expect(search.docs[0].place == nil)
+
+        let gameJSON = #"""
+        {"id": 1, "name": "X", "genres": [null, {"name": "RPG"}, 3]}
+        """#
+        let game = try JSONDecoder().decode(IgdbGame.self, from: Data(gameJSON.utf8))
+        #expect(game.genres?.compactMap(\.name) == ["RPG"])
+
+        let editionJSON = #"""
+        {"contributions": [null, "A", {"name": "B"}, 3]}
+        """#
+        let edition = try JSONDecoder().decode(OpenLibraryEdition.self, from: Data(editionJSON.utf8))
+        #expect(edition.contributions?.compactMap(\.name) == ["A", "B"])
+    }
 }

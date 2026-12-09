@@ -17,6 +17,7 @@ struct PayloadTests {
         var game = try #require(raw["game"])
         game["futureField"] = .string("kept")
         game["futureNumber"] = .number(42)
+        game["futureBig"] = .number(9_007_199_254_740_993)
         raw["game"] = game
 
         let payload = ItemPayload(raw: raw)
@@ -24,6 +25,7 @@ struct PayloadTests {
 
         #expect(decoded["game"]?["futureField"] == .string("kept"))
         #expect(decoded["game"]?["futureNumber"] == .number(42))
+        #expect(decoded["game"]?["futureBig"] == .number(9_007_199_254_740_993))
         let decodedGame = try payload.decodedGame()
         #expect(decodedGame?.name == "Cyberpunk 2077")
     }
@@ -102,5 +104,15 @@ struct PayloadTests {
         #expect(item.dirty)
         #expect(item.deletedAt == nil)
         #expect(item.display.name == "Cyberpunk 2077")
+        #expect(item.detailState == .complete)
+    }
+
+    @Test("a book starts pending so its details are fetched")
+    func bookStartsPending() throws {
+        let payload = ItemPayload(raw: try fixturePayload("merge/case-05-payload-fill.json"))
+        let item = try Item.make(payload: payload, now: Date(timeIntervalSince1970: 1_765_219_200))
+
+        #expect(item.category == .book)
+        #expect(item.detailState == .pending)
     }
 }
