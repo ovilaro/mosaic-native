@@ -358,3 +358,22 @@ is honest for a single host and keeps secrets out of CI.
 2. **Domain and support alias** — needed for the privacy/ToS/deletion pages before store submission.
 3. **Backup tooling**: pgBackRest is the plan; if it proves heavy on the target host, fall back to
    nightly `pg_dump` + WAL shipping with `wal-g` (same RPO/RTO contract).
+
+---
+
+## 13. Learning notes
+
+Every task ends with a one-paragraph note in `docs/learning/<PHASE>.md` (concepts covered plus one
+exercise), per `AGENTS.md` §9.
+
+| Task | Concepts | Exercise |
+|---|---|---|
+| SER1 | Fastify plugins, Zod at the boundary, plain SQL migrations | add a route that requires auth and prove a missing header returns the typed error |
+| SER2 | anonymous accounts, key hashes, constant-time comparison | create an account, then prove a wrong key is refused without a timing oracle |
+| SER3 | state sync, CAS on `rev`, tombstones | force a 409 from two clients and replay the winning push |
+| SER4 | quotas, transactions, rate limiting, proxy trust | push one item over the quota and prove the batch rolls back; then spoof `X-Forwarded-For` with trust off and on |
+| SER5 | atomic rotation | rotate a key and prove the old one is refused while the items still decrypt |
+| SER6 | pairing mailbox, TTL, single use | consume a pair code twice; the second must fail cleanly |
+| SER7 | retention jobs, deletion, admin CLI | run the sweep against a 12-month-old fixture account |
+| SER8 | observability, RED metrics, alerting | replay the k6 profile and explain the slowest endpoint from the metrics alone |
+| SER9 | deployment, TLS edge, backups, DR | restore a dump into a fresh container and hit `/readyz` |

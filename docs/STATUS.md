@@ -31,7 +31,7 @@ and the dev host.
 
 | Track | Plan | Next task | Blocked by |
 |---|---|---|---|
-| Contract | `docs/ios-plan.md` §11 | **IOS0a** — done: schema, payload schema, fixtures, verifier | nothing |
+| Contract | `docs/data-contract.md` | — **IOS0a done**: schema, payload schema, fixtures, verifier | — |
 | iOS | `docs/ios-plan.md` §11 | **IOS2/IOS3** — store, networking (either order) | IOS1 (done) |
 | Android | `docs/android-plan.md` §12 | **AND0** — Gradle, modules, theme, CI | nothing (AND1 needs IOS0a, done) |
 | Sync service | `docs/server-plan.md` §7 | **SER1** — scaffold, Postgres, health endpoints on the dev host | Node 22 + pnpm on a laptop; dev host with Docker |

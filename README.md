@@ -80,6 +80,7 @@ mosaic-native/
 | [`docs/server-plan.md`](docs/server-plan.md) | server implementation brief: tasks, CI, acceptance gates |
 | [`docs/publishing.md`](docs/publishing.md) | repo hygiene and the pre-public audit |
 | [`docs/licenses.md`](docs/licenses.md) | third-party libraries, assets and infrastructure Mosaic includes, with licences |
+| [`docs/learning/`](docs/learning) | one note per finished phase: concepts covered and an exercise |
 | [`docs/machine-setup.example.md`](docs/machine-setup.example.md) | template for the gitignored per-machine tool notes |
 | [`AGENTS.md`](AGENTS.md) | rules for contributors and AI agents working in this repo |
 
@@ -106,6 +107,27 @@ use, IGDB authentication moves behind a small proxy instead.
 Device builds read the signing team from the gitignored `ios/Local.xcconfig` (see
 [`docs/ios-plan.md`](docs/ios-plan.md) §4.3). The iOS app id is `app.mosaic-native.ios`; Android
 uses `app.mosaic_native.android`, because Android ids allow no hyphens.
+
+## Build and test
+
+Only the iOS app exists today; `android/` and `server/` arrive with AND0 and SER1. A Mac needs
+Xcode with the iOS 26 SDK, XcodeGen (`brew install xcodegen`) and one simulator named `iPhone 16e`
+— create it with the command in [`docs/ios-plan.md`](docs/ios-plan.md) §4.3. Actual tool state per
+machine belongs in the gitignored `.machine/<hostname>.md`.
+
+```bash
+# contract: fixtures, deterministic ids, DDL and display derivation (stdlib only)
+python3 shared/scripts/verify_contract.py
+
+# iOS: secrets first, then project generation, then the fast lane (no simulator)
+cd ios && ./scripts/generate-secrets.sh && xcodegen generate
+swift test --package-path ios/Packages/MosaicCore
+xcodebuild -project ios/Mosaic.xcodeproj -scheme Mosaic \
+  -destination 'platform=iOS Simulator,name=iPhone 16e' build
+```
+
+The Android and server commands are the contract in [`AGENTS.md`](AGENTS.md) §5; they start
+working when those trees exist.
 
 ## Roadmap
 

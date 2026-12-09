@@ -705,16 +705,19 @@ Rules for every phase:
 - The orchestrator alone owns `ios/project.yml`, `ios/Packages/MosaicCore/Package.swift`, the
   root `.gitignore`/`AGENTS.md`/`README.md`, everything under `shared/`, and
   `ios/Mosaic/App/{MosaicApp,AppEnvironment,RootView}.swift`.
-- Never edit generated files (`ios/Mosaic.xcodeproj`, `ios/Mosaic/Generated/Secrets.swift`,
-  `Package.resolved`).
+- Never edit generated files (`ios/Mosaic.xcodeproj`, `ios/Mosaic/Info.plist`,
+  `ios/Mosaic/Generated/Secrets.swift`, `Package.resolved` — regenerate it with
+  `swift package resolve`, never by hand).
+- Signing stays machine-local: a team ID or profile belongs in the gitignored
+  `ios/Local.xcconfig`, never in `project.yml`, a commit or a log.
 - No `git add`/`commit`/`push` unless the user asks in that request.
 - Every phase must leave `swift build` (core) and `xcodebuild build` green, and must add tests
   for anything logic-bearing.
 
 ### 11.0 Learning note per phase
 
-This project is also the learning vehicle, so every phase ends with a one-paragraph note in
-`docs/learning/` (concepts covered + one exercise). Deliberate exercises:
+The rule is project-wide (`AGENTS.md` §9): every phase ends with a one-paragraph note in
+`docs/learning/<PHASE>.md` — the concepts covered plus one exercise. The iOS exercises:
 
 | Phase | Concepts | Exercise |
 |---|---|---|

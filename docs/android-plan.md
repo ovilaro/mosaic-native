@@ -573,6 +573,9 @@ resolved by an explicit choice, and rotation and delete-all are refused while on
 
 ## 13. Learning notes
 
+Every phase ends with a one-paragraph note in `docs/learning/<PHASE>.md` (concepts covered plus
+one exercise), per `AGENTS.md` §9.
+
 | Phase | Concepts | Exercise |
 |---|---|---|
 | AND0 | Gradle modules, version catalogs, KSP | add a dependency in the catalog and prove no duplicate versions |

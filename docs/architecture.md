@@ -215,7 +215,7 @@ the index below is canonical until then.
 | 0010 | Compose on one host, not Kubernetes | one service, three endpoints; K8s would teach nothing useful here |
 | 0011 | Snapshot + `baseRev` CAS before deltas | smallest correct protocol; deltas are additive later |
 | 0012 | No ORM: `pg` + plain SQL | SQL stays visible; the transferable skill |
-| 0013 | Server rev as LWW authority | device clocks are unreliable; server receipt order is monotonic |
+| 0013 | Server rev decides every automatic case | device clocks are unreliable and receipt order is monotonic; genuine conflicts queue for the user (ADR 0021) |
 | 0014 | Deliberate exclusions | no K8s, no microservices, no GraphQL/gRPC, no multi-region, no SSO |
 | 0015 | Optional anonymous accounts | no email/password; account UUID + key hash; consent screen at creation |
 | 0016 | Blind-mailbox pairing | secret lives only in the QR; the server relays a sealed box it cannot open |

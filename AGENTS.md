@@ -40,7 +40,8 @@ from this one.
 4. `docs/ios-plan.md`, `docs/android-plan.md`, `docs/server-plan.md` — build order, files,
    acceptance gates, tests.
 5. `docs/architecture.md` — system shape, ADRs, non-goals.
-6. `docs/publishing.md` — what may never enter the repository.
+6. `docs/licenses.md` — every third-party component, its licence and where it is included.
+7. `docs/publishing.md` — what may never enter the repository.
 
 **Read `docs/STATUS.md` first**: it says where the project is and what the next action is.
 
@@ -99,6 +100,9 @@ The repository supports several agents working at once, but only with strict fil
 Not all of these exist yet — they are the contract each scaffold phase must satisfy.
 
 ```bash
+# Contract (stdlib only; no toolchain needed)
+python3 shared/scripts/verify_contract.py
+
 # iOS (secrets first: XcodeGen only indexes files that exist)
 cd ios && ./scripts/generate-secrets.sh && xcodegen generate
 swift test --package-path ios/Packages/MosaicCore     # fast lane, macOS, no simulator
@@ -193,3 +197,6 @@ Never commit it, never quote it in `docs/`, code, tests or commit messages.
       updated if the change altered what exists, what is next, or how it is built.
 - [ ] `docs/licenses.md` updated for every new dependency or bundled asset, with a compatible
       licence and where it is included.
+- [ ] The phase ends with a learning note in `docs/learning/<PHASE>.md` (for example `IOS1.md`,
+      `AND0.md`, `SER1.md`): the concepts covered plus one exercise. The exercise tables are
+      `docs/ios-plan.md` §11.0, `docs/android-plan.md` §13 and `docs/server-plan.md` §13.
