@@ -3,8 +3,7 @@
 Source app: `../mosaic` (Flutter, ~3.9k lines of Dart, AGPL-3.0).
 Target repo: this monorepo — **one repository** holding the two native
 apps (`ios/`, `android/`), the sync service (`server/`), the shared contract (`shared/`) and the
-docs (`docs/`). Created 2026-12-08; the root `.env` exists and its three values were verified
-real, not placeholders.
+docs (`docs/`). Created 2026-12-08. Build credentials are documented in §4.4.
 
 Current phase and next action: `docs/STATUS.md`. Machine tool state: `.machine/<hostname>.md`
 (gitignored; template in `docs/machine-setup.example.md`).
@@ -143,6 +142,8 @@ mosaic-native/
 │   └── fixtures/                    # API payloads + merge vectors for both test suites
 ├── ios/
 │   ├── project.yml                  # XcodeGen spec — source of truth for the Xcode project
+│   ├── Signing.xcconfig             # signing defaults; includes Local.xcconfig
+│   ├── Local.xcconfig               # gitignored: DEVELOPMENT_TEAM
 │   ├── Mosaic.xcodeproj/            # GENERATED, gitignored
 │   ├── scripts/
 │   │   ├── generate-secrets.sh      # ../../.env -> Mosaic/Generated/Secrets.swift
@@ -191,9 +192,10 @@ and gitignored. Install with `brew install xcodegen` (see §4.3).
   (an explicit file is needed for the `UIAppFonts` array, which build settings cannot express);
   `GENERATE_INFOPLIST_FILE` stays off accordingly.
 - Bundle identifier `app.mosaic-native.ios`, with the tests at
-  `app.mosaic-native.ios.tests`/`.uitests`. It lives in `Signing.xcconfig` so a machine can
-  override it in the gitignored `Local.xcconfig`. The Android counterpart is
-  `app.mosaic_native.android` (Android IDs allow no hyphens).
+  `app.mosaic-native.ios.tests`/`.uitests`. The app id lives in `Signing.xcconfig` so a machine
+  can override it in the gitignored `Local.xcconfig`; the signing defaults (team include) are
+  shared by the test targets, which keep their own ids in `project.yml`. The Android counterpart
+  is `app.mosaic_native.android` (Android IDs allow no hyphens).
 - Targets: `Mosaic` (application), `MosaicTests` (unit, host = Mosaic),
   `MosaicUITests` (UI, host = Mosaic).
 - Local package dependency `ios/Packages/MosaicCore`; remote `GRDB.swift` (pin the resolved
@@ -201,11 +203,12 @@ and gitignored. Install with `brew install xcodegen` (see §4.3).
 - Build phase (pre-compile) running `ios/scripts/generate-secrets.sh`.
 - `Info.plist` keys: `CFBundleDisplayName = Mosaic`, `UILaunchScreen = {}`,
   `ITSAppUsesNonExemptEncryption = NO`, supported orientations portrait + landscape (not
-  upside-down), no ATS exception in release (all origins are HTTPS); debug builds carry a
-  localhost-scoped `NSAllowsLocalNetworking` (§5.5).
+  upside-down), no ATS exception in release (all origins are HTTPS); the debug-only
+  localhost-scoped `NSAllowsLocalNetworking` exception arrives with the networking phase (IOS3,
+  §5.5) and never ships in release.
 - `SWIFT_TREAT_WARNINGS_AS_ERRORS = YES` for the app target.
-- Simulator builds: `CODE_SIGNING_ALLOWED=NO`; device builds use the user's team (leave
-  `DEVELOPMENT_TEAM` unset in the file, set it in Xcode if a device build is needed).
+- Simulator builds: `CODE_SIGNING_ALLOWED=NO`; device builds read the team from the gitignored
+  `Local.xcconfig` (see §4.3).
 
 ### 4.3 Toolchain requirements
 
@@ -746,7 +749,8 @@ Deliver: `.env.example`; `ios/scripts/generate-secrets.sh`; `ios/scripts/bootstr
 compiling; asset catalog (palette, placeholders, sort SVGs, app icon, Inter);
 `Theme`/`Typography`/`CoverImage`/`MasonryLayout`/`CategoryRibbon`; simulator creation.
 
-Gate: `cd ios && xcodegen generate` → `swift build --package-path ios/Packages/MosaicCore` →
+Gate: `cd ios && ./scripts/generate-secrets.sh && xcodegen generate` →
+`swift build --package-path ios/Packages/MosaicCore` →
 `xcodebuild -project ios/Mosaic.xcodeproj -scheme Mosaic -destination 'platform=iOS
 Simulator,name=iPhone 16e' build` all succeed. `MasonryLayout` has a snapshot-free unit test
 (heights/columns via `sizeThatFits`).
@@ -893,7 +897,7 @@ Order of work overall: **iOS app → sync service → Android → hardening + pa
 
 ## 13. Definition of done
 
-- [ ] `cd ios && xcodegen generate` and a clean build from a fresh clone (after `cp .env.example .env`).
+- [ ] `cd ios && ./scripts/generate-secrets.sh && xcodegen generate` and a clean build from a fresh clone (after `cp .env.example .env`).
 - [ ] `swift test --package-path ios/Packages/MosaicCore` green, < 15 s.
 - [ ] `xcodebuild test -project ios/Mosaic.xcodeproj -scheme Mosaic` (unit + UI smoke) green on an `iPhone 16e` simulator (iOS 26+).
 - [ ] All 27 rows of [`parity.md`](parity.md) covered by a test or a manual QA step.

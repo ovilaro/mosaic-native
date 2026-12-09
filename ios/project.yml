@@ -29,6 +29,7 @@ targets:
       - package: MosaicCore
     settings:
       base:
+        TARGETED_DEVICE_FAMILY: "1"
         PRODUCT_NAME: Mosaic
         SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -68,8 +69,12 @@ targets:
       - target: Mosaic
     settings:
       base:
+        TARGETED_DEVICE_FAMILY: "1"
         PRODUCT_BUNDLE_IDENTIFIER: app.mosaic-native.ios.tests
         GENERATE_INFOPLIST_FILE: YES
+    configFiles:
+      Debug: Signing.xcconfig
+      Release: Signing.xcconfig
 
   MosaicUITests:
     type: bundle.ui-testing
@@ -80,8 +85,12 @@ targets:
       - target: Mosaic
     settings:
       base:
+        TARGETED_DEVICE_FAMILY: "1"
         PRODUCT_BUNDLE_IDENTIFIER: app.mosaic-native.ios.uitests
         GENERATE_INFOPLIST_FILE: YES
+    configFiles:
+      Debug: Signing.xcconfig
+      Release: Signing.xcconfig
 
 schemes:
   Mosaic:

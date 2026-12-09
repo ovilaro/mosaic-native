@@ -13,7 +13,7 @@ Companion documents:
 | `docs/server-plan.md` | server implementation brief (tasks SER1–SER9, CI, acceptance gates) |
 | `docs/android-plan.md` | Android implementation brief (modules, Room, Retrofit, phases AND0–AND9) |
 | `docs/parity.md` | Flutter defects not to reproduce, with the phase that tests each |
-| `docs/adr/` | one file per decision (created in IOS0b from the index below) |
+| `docs/adr/` | one file per decision (the index below is canonical; files are added as decisions are recorded) |
 
 ---
 
@@ -198,7 +198,8 @@ are encrypted before sending and decrypted after receiving.
 
 ## 7. ADR index
 
-Written as `docs/adr/NNNN-title.md` in IOS0b; each is one page: context, decision, consequences.
+Each decision is one page at `docs/adr/NNNN-title.md`, written when it is recorded or revisited;
+the index below is canonical until then.
 
 | # | Decision | Core rationale |
 |---|---|---|

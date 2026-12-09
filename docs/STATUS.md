@@ -17,10 +17,12 @@ Last updated: **2026-12-09**
 (`project.yml`), the `MosaicCore` package (GRDB 7.12.1 pinned in `Package.resolved`), the
 `.env` → `Secrets.swift` build step, the asset catalog (palette, placeholders, sort SVGs, app
 icon, bundled Inter) and the design-system skeleton (`Theme`, `Typography`, `CoverImage`,
-`MasonryLayout`, `CategoryRibbon`) behind a four-tab shell. `xcodegen generate`,
-`swift build`, `xcodebuild build` and the `MasonryLayout` tests pass on the `iPhone 16e`
-simulator. No feature screens yet, and no Android or server application code. The last IOS0a
-gate line — a client stub test that reads `shared/fixtures` — lands with IOS1/AND1.
+`MasonryLayout`, `CategoryRibbon`) behind a four-tab shell. `./scripts/generate-secrets.sh`,
+`xcodegen generate`, `swift build`, `xcodebuild build-for-testing` and the `MasonryLayout` tests
+pass on the `iPhone 16e` simulator; the app id (`app.mosaic-native.ios`) and automatic signing are
+configured for device installs through the gitignored `ios/Local.xcconfig`. No feature screens
+yet, and no Android or server application code. The last IOS0a gate line — a client stub test that
+reads `shared/fixtures` — lands with IOS1/AND1.
 
 ## Next action
 

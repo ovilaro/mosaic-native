@@ -102,6 +102,10 @@ The iOS client reads `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` and `OPEN_LIBRARY_US
 extractable; that is accepted for this personal app. If it is ever distributed beyond personal
 use, IGDB authentication moves behind a small proxy instead.
 
+Device builds read the signing team from the gitignored `ios/Local.xcconfig` (see
+[`docs/ios-plan.md`](docs/ios-plan.md) §4.3). The iOS app id is `app.mosaic-native.ios`; Android
+uses `app.mosaic_native.android`, because Android ids allow no hyphens.
+
 ## Roadmap
 
 | Track | Phases | Milestone |

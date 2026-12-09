@@ -219,7 +219,7 @@ keepalive is `GET /v1/account`.
   "baseRev": 42,
   "items": [
     { "id": "fafe8b42-a4cd-5f79-931d-bb5bd71e2732", "updatedAt": 1765219250.0,
-      "deletedAt": null, "enc": "gcm1", "nonce": "q83vEjRWeJA", "data": "9xHk…" }
+      "deletedAt": null, "enc": "gcm1", "nonce": "MDEyMzQ1Njc4OWFi", "data": "9xHk…" }
   ]
 }
 ```

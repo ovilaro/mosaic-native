@@ -95,8 +95,8 @@ The repository supports several agents working at once, but only with strict fil
 Not all of these exist yet — they are the contract each scaffold phase must satisfy.
 
 ```bash
-# iOS
-cd ios && xcodegen generate
+# iOS (secrets first: XcodeGen only indexes files that exist)
+cd ios && ./scripts/generate-secrets.sh && xcodegen generate
 swift test --package-path ios/Packages/MosaicCore     # fast lane, macOS, no simulator
 xcodebuild -project ios/Mosaic.xcodeproj -scheme Mosaic \
   -destination 'platform=iOS Simulator,name=iPhone 16e' build

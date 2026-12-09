@@ -199,7 +199,7 @@ def derived_display(payload: dict) -> dict:
         title = search.get("title")
         name = title if isinstance(title, str) and title != "" else "No title"
 
-    authors = (first.get("author_name") if first is not None else None) or []
+    authors = (first.get("author_name") if first is not None else search.get("author_name")) or []
     if not isinstance(authors, list):
         authors = []
     short = "".join(f" {a}," for a in authors if isinstance(a, str) and a != "")

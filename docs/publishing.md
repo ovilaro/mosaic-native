@@ -13,6 +13,7 @@ No environment details, ever.
 | Hardware models, serial numbers, rack/topology diagrams with real gear | private ops note; docs speak in capacity classes ("2 vCPU / 4 GB class") |
 | Real user data, exported collections, screenshots containing real emails | fixtures only, synthetic or anonymised |
 | Backups, dumps, `*.pem`, `*.key`, keystores | object storage / secret manager |
+| Apple team IDs and provisioning profiles | gitignored `ios/Local.xcconfig`; Xcode-managed |
 | Absolute paths containing a username | relative paths (`../mosaic`, `./docs/…`) |
 
 The docs already follow this: they describe classes and roles, not machines.
@@ -34,8 +35,9 @@ git log --all -p | grep -nIE 'IGDB_CLIENT_SECRET=[^ ]{8,}' | head
 git grep -n '/Users/' || true
 git grep -nE '\b([0-9]{1,3}\.){3}[0-9]{1,3}\b' || true
 
-# 4. Machine and provider specifics
+# 4. Machine, provider and signing specifics
 git grep -niE 'nuc|celeron|xeon|raspberry|ddr[234]|ssh |homelab|duckdns|no-?ip' || true
+git grep -nE 'DEVELOPMENT_TEAM *= *[A-Z0-9]{10}' -- ':!*.md' ':!docs/**' || true
 
 # 5. Proper scanners (use both, they disagree)
 brew install gitleaks trufflehog
@@ -67,7 +69,8 @@ value is already compromised.
 
 Nothing in the plan requires publishing early. Recommended sequence:
 
-1. Develop in a **private** repo (current state: no commits yet, `.env` untracked).
+1. Develop in a **private** repo (current state: IOS0a/IOS0b committed, `.env` and
+   `ios/Local.xcconfig` untracked).
 2. At `v1.0.0`, run §2, then flip to public — the AGPL obligation at App Store distribution is
    the deadline anyway.
 3. Keep the ops note private forever; it never merges into this repo, not even a summary.
