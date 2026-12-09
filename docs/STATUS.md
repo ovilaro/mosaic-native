@@ -13,25 +13,28 @@ Last updated: **2026-12-09**
 
 ## Where the project is
 
-**IOS0a is done: the shared contract exists.** `shared/` holds the canonical DDL
-(`schema.sql`), the payload envelope schema (`item.schema.json`), the identity, API and merge
-fixtures, and `shared/scripts/verify_contract.py` (green: 18 JSON files, 10 merge cases, DDL and
-display checks). No client or server application code exists yet. The last IOS0a gate line — a
-stub test in each client that reads the shared fixtures — lands with IOS1/AND1, where those test
-suites are born.
+**IOS0b is done: the iOS scaffold builds and tests green.** `ios/` has the XcodeGen spec
+(`project.yml`), the `MosaicCore` package (GRDB 7.12.1 pinned in `Package.resolved`), the
+`.env` → `Secrets.swift` build step, the asset catalog (palette, placeholders, sort SVGs, app
+icon, bundled Inter) and the design-system skeleton (`Theme`, `Typography`, `CoverImage`,
+`MasonryLayout`, `CategoryRibbon`) behind a four-tab shell. `xcodegen generate`,
+`swift build`, `xcodebuild build` and the `MasonryLayout` tests pass on the `iPhone 16e`
+simulator. No feature screens yet, and no Android or server application code. The last IOS0a
+gate line — a client stub test that reads `shared/fixtures` — lands with IOS1/AND1.
 
 ## Next action
 
-**IOS0b** (iOS scaffold) and **AND0** (Android scaffold) in parallel, on separate machines; the
-trees never overlap. **IOS1** and **AND1** (models and payload) follow against the shared fixtures,
-not against each other.
+**IOS1 — models and payload** on iOS: the canonical envelope, `display` derivation, UUIDv5
+identity and the first fixture tests; it closes the deferred IOS0a client-stub line for iOS.
+**AND0** is independent and can run on any Mac or Windows machine; **SER1** needs Node 22 + pnpm
+and the dev host.
 
 ## Tracks
 
 | Track | Plan | Next task | Blocked by |
 |---|---|---|---|
 | Contract | `docs/ios-plan.md` §11 | **IOS0a** — done: schema, payload schema, fixtures, verifier | nothing |
-| iOS | `docs/ios-plan.md` §11 | **IOS0b** — XcodeGen, `MosaicCore`, secrets, design system | nothing (IOS1 needs IOS0a, done) |
+| iOS | `docs/ios-plan.md` §11 | **IOS1** — models, payload, display, identity, fixture tests | IOS0a (done) |
 | Android | `docs/android-plan.md` §12 | **AND0** — Gradle, modules, theme, CI | nothing (AND1 needs IOS0a, done) |
 | Sync service | `docs/server-plan.md` §7 | **SER1** — scaffold, Postgres, health endpoints on the dev host | Node 22 + pnpm on a laptop; dev host with Docker |
 

@@ -16,7 +16,7 @@ live so a fresh session does not waste an hour rediscovering them.
 |---|---|---|
 | iOS | Xcode with an iOS 26+ SDK | |
 | iOS | `xcodegen` (`brew install xcodegen`) | |
-| iOS | One simulator device named `Mosaic iPhone` created (see [`ios-plan.md`](ios-plan.md) §4.3) | |
+| iOS | One simulator device named `iPhone 16e` created (see [`ios-plan.md`](ios-plan.md) §4.3) | |
 | iOS | `swift` 6.x on PATH | |
 | Android | JDK 17 or newer (Android Studio JBR is fine) | |
 | Android | Android SDK + `adb` | |

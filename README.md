@@ -7,9 +7,10 @@ Search IGDB and Open Library, add a game or book to *Not Started*, *In Progress*
 browse a masonry shelf of cover art, and keep everything on your device. Sync is opt-in: your
 collection is encrypted on the device before it is uploaded, and the server cannot read it.
 
-**Status:** specifications complete, no code yet. Implementation starts with **IOS0a** (the shared
-contract), then **IOS0b** (iOS) and **AND0** (Android) in parallel; the sync service begins at
-**SER1**. The documents in [`docs/`](docs/) are the source of truth.
+**Status:** the shared contract (**IOS0a**) and the iOS scaffold (**IOS0b**) are done; the iOS app
+builds and its tests pass on the simulator. Next is **IOS1** (models, payload and the first fixture
+tests). **AND0** (Android) and **SER1** (sync service) have not started. The documents in
+[`docs/`](docs/) are the source of truth.
 
 ---
 
@@ -58,10 +59,10 @@ Three deliberate choices shape everything:
 
 ```
 mosaic-native/
-├── ios/        SwiftUI app + MosaicCore Swift package (GRDB, networking, sync)
+├── ios/        SwiftUI app + MosaicCore package (models, store, networking; sync at IOS10)
 ├── android/    Jetpack Compose app (Hilt, Retrofit, Room)
 ├── server/     sync API (TypeScript, Fastify, Zod, Postgres)
-├── shared/     contract: OpenAPI, SQL schema, payload schema, fixtures
+├── shared/     contract: SQL schema, payload schema, fixtures (OpenAPI at SER1)
 └── docs/       architecture, plans, parity, publishing
 ```
 
@@ -93,6 +94,13 @@ mosaic-native/
   keep, with the dates of both.
 - Server data is deleted after 12 months of inactivity, with an in-app warning first.
 - No analytics, no tracking, no third-party SDKs in the clients.
+
+## Credentials
+
+The iOS client reads `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` and `OPEN_LIBRARY_USER_AGENT` from
+`.env` (gitignored) and embeds them at build time. A client secret inside a shipped binary is
+extractable; that is accepted for this personal app. If it is ever distributed beyond personal
+use, IGDB authentication moves behind a small proxy instead.
 
 ## Roadmap
 

@@ -54,9 +54,13 @@ is worse than a missing feature.
 - **Write for a public repository.** No hostnames, IPs, hardware models, provider accounts, SSH
   details or absolute paths. Ops facts live in a private note — see `docs/publishing.md`. The only
   exception is the gitignored `.machine/<hostname>.md`.
-- **Never edit generated files:** `ios/Mosaic.xcodeproj`, `ios/Mosaic/Generated/Secrets.swift`,
-  Room schemas under `android/**/schemas`, generated OpenAPI (`shared/openapi.yaml` — edit the Zod
-  schemas instead), `Package.resolved` (regenerate, don't hand-edit).
+- **Keep `README.md` honest.** Whenever a change alters what exists, what is next, or how something
+  is built, update the status line and every affected README section in the same change. A stale
+  README is a bug, not documentation debt.
+- **Never edit generated files:** `ios/Mosaic.xcodeproj`, `ios/Mosaic/Info.plist`,
+  `ios/Mosaic/Generated/Secrets.swift`, Room schemas under `android/**/schemas`, generated OpenAPI
+  (`shared/openapi.yaml` — edit the Zod schemas instead), `Package.resolved` (regenerate, don't
+  hand-edit).
 - **No git history mutation** (`add`, `commit`, `amend`, `push`, `rebase`) unless the user asks in
   that request.
 - **Contract-first.** A change to `shared/` requires: the doc, the fixtures, and passing tests in
@@ -93,7 +97,7 @@ Not all of these exist yet — they are the contract each scaffold phase must sa
 cd ios && xcodegen generate
 swift test --package-path ios/Packages/MosaicCore     # fast lane, macOS, no simulator
 xcodebuild -project ios/Mosaic.xcodeproj -scheme Mosaic \
-  -destination 'platform=iOS Simulator,name=Mosaic iPhone' build
+  -destination 'platform=iOS Simulator,name=iPhone 16e' build
 
 # Android
 ./gradlew :app:assembleDebug
@@ -177,4 +181,5 @@ Never commit it, never quote it in `docs/`, code, tests or commit messages.
 - [ ] Fixtures and tests updated together; all affected suites green.
 - [ ] No secret, hostname or absolute path added.
 - [ ] No generated file edited by hand.
-- [ ] The public-facing story still makes sense: README claims match reality.
+- [ ] `README.md` matches the repository — status line, layout and claims — not the plan; it was
+      updated if the change altered what exists, what is next, or how it is built.

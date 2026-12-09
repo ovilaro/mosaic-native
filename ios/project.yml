@@ -1,0 +1,98 @@
+name: Mosaic
+options:
+  bundleIdPrefix: app.mosaic
+  createIntermediateGroups: true
+  deploymentTarget:
+    iOS: "26.0"
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    TARGETED_DEVICE_FAMILY: "1"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    # The pre-build step reads ../../.env, outside the project directory.
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+
+packages:
+  MosaicCore:
+    path: Packages/MosaicCore
+
+targets:
+  Mosaic:
+    type: application
+    platform: iOS
+    sources:
+      - path: Mosaic
+    dependencies:
+      - package: MosaicCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.mosaic.ios
+        PRODUCT_NAME: Mosaic
+        SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    info:
+      path: Mosaic/Info.plist
+      properties:
+        CFBundleDisplayName: Mosaic
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        UILaunchScreen: {}
+        ITSAppUsesNonExemptEncryption: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UIAppFonts:
+          - Inter-Regular.ttf
+          - Inter-Medium.ttf
+          - Inter-SemiBold.ttf
+          - Inter-Bold.ttf
+    preBuildScripts:
+      - name: Generate Secrets
+        basedOnDependencyAnalysis: false
+        script: |
+          "$SRCROOT/scripts/generate-secrets.sh"
+
+  MosaicTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: MosaicTests
+    dependencies:
+      - target: Mosaic
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.mosaic.ios.tests
+        GENERATE_INFOPLIST_FILE: YES
+
+  MosaicUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: MosaicUITests
+    dependencies:
+      - target: Mosaic
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.mosaic.ios.uitests
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  Mosaic:
+    build:
+      targets:
+        Mosaic: all
+        MosaicTests: [test]
+        MosaicUITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      gatherCoverageData: false
+      targets:
+        - MosaicTests
+        - MosaicUITests
