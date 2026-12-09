@@ -88,11 +88,9 @@ Rules:
   descriptions, cover URLs, story sections and metadata rows from, so the grid and detail screen
   can never disagree and no screen re-walks the JSON. It has exactly seven members:
   `name`, `shortDesc`, `thumbURL`, `coverURL`, `summary`, `storyInfo`, `itemInfo`.
-- `display.name` (books): first edition's `title` + `": "` + `subtitle` when both exist, else the
-  edition `title`, else the search doc's `title`, else `"No title"`.
-- `display.shortDesc`, `display.thumbURL`, `display.coverURL` and `display.summary` follow §1.1.
-  `name` and `shortDesc` are never `null`; a missing cover and a missing summary are `null` and
-  the UI shows the bundled placeholder / omits the section.
+- `display.name` (books), `display.shortDesc`, `display.thumbURL`, `display.coverURL` and
+  `display.summary` follow §1.1. `name` and `shortDesc` are never `null`; a missing cover and a
+  missing summary are `null` and the UI shows the bundled placeholder / omits the section.
 - The capitalised fallbacks in §1.1 (`"No title"`, `" (No release date)"`, …) are a deliberate
   deviation from the Flutter copy (which used `"no title"` and sometimes an empty string); they
   are contract, not a porting bug.
@@ -101,6 +99,12 @@ Rules:
 
 Computed at write time from the raw payloads, stored in `display`, and recomputed whenever the
 payload changes (detail arrival, import, merge). Views never walk the JSON.
+
+Two different objects are called an edition below. **The first edition** always means
+`book.search.editions.docs[0]`, the first entry of the search document: it supplies the name, the
+authors, the publication date and the cover. `book.edition` is the detail document fetched later
+from `/books/{id}.json`; it supplies the publisher, format and contribution rows. A missing first
+edition is not an error, and neither is a missing `book.edition`.
 
 **Covers — games**
 
@@ -113,10 +117,11 @@ coverURL = full.replaceFirst("thumb", "cover_big_2x")
 
 **Covers — books**, first match wins:
 
-1. edition `cover_i` → `https://covers.openlibrary.org/b/id/{cover_i}-S.jpg` (`-L.jpg` for cover)
-2. edition `key` OLID → `https://covers.openlibrary.org/b/olid/{olid}-S.jpg` / `-L.jpg`
-   (strip `/books/` from the key)
-3. otherwise `null`
+1. first edition `cover_i` → `https://covers.openlibrary.org/b/id/{cover_i}-S.jpg`
+   (`-L.jpg` for cover)
+2. first edition `key` OLID → `https://covers.openlibrary.org/b/olid/{olid}-S.jpg` / `-L.jpg`
+   (strip the `/books/` prefix from the key)
+3. otherwise `null` (including when there is no first edition, or it has neither field)
 
 A **work OLID is not a cover id**: never build `/b/olid/{workOLID}`. Never append
 `?default=false` — the UI shows the placeholder on failure instead.
@@ -125,9 +130,10 @@ A **work OLID is not a cover id**: never build `/b/olid/{workOLID}`. Never appen
 
 - Games: `" {game_type.type}"` when present, then `" ({year})"` from `first_release_date`
   (unix **seconds**). Missing date → `" (No release date)"`; both missing → `"No release date"`.
-- Books: each author as `" {author},"`, then `" ({date})"` using the first edition's
-  `publish_date[0]` when editions exist, else the search doc's `first_publish_year`; missing →
-  `" (No publication date)"`. Never force-unwrap.
+- Books: each author as `" {author},"`, then `" ({date})"`. With a first edition, authors come
+  from its `author_name` (there is no fallback to the search doc) and the date is its
+  `publish_date[0]`; without one, authors and date come from the search doc's `author_name` and
+  `first_publish_year`. A missing date → `" (No publication date)"`. Never force-unwrap.
 
 **`summary`**
 
@@ -147,10 +153,16 @@ A **work OLID is not a cover id**: never build `/b/olid/{workOLID}`. Never appen
 **`itemInfo`** — ordered list of `{ "label", "value" }` objects; only non-empty rows:
 
 - Games: `Platforms`, `Game modes`, `Genres`, `Themes` (values newline-joined).
-- Edition: `Publishers` (comma-joined); one row per `contributors` entry (`role` → `name`);
-  `Format`; `Contributors` (`contributions` comma-joined).
-- Search doc: `ISBN` (edition `isbn`, comma-joined), `Original title`, `First publication`,
-  `Pages` (`number_of_pages_median`), `Places`, `Characters`.
+- `book.edition`: `Publishers` (comma-joined); one row per `contributors` entry (`role` → `name`,
+  skipping entries without either); `Format`; `Contributors` (`contributions` comma-joined, where
+  an entry may be a string or `{ "name" }`).
+- Search doc: `ISBN` (the first edition's `isbn`, comma-joined), `Original title`, `First
+  publication` (`first_publish_year`), `Pages` (`number_of_pages_median`), `Places`,
+  `Characters`.
+
+`name` uses the first edition's `title` plus `": "` and its `subtitle` when both exist, else the
+edition title, else the search doc's `title`, else `"No title"`. Arrays that are absent, empty or
+contain only null entries produce no row; a null member is skipped, never rendered as `"null"`.
 
 ---
 
@@ -261,26 +273,46 @@ resolved automatically: the remote copy is staged in `sync_conflict` and waits f
 (§5.1). Everything else is deterministic:
 
 ```
-for each id in union(local, remote):
-    if only local          → keep, mark dirty, upload
-    if only remote         → insert (download), rev = remote.rev, dirty = 0
+for each id in union(local, remote), in any order:
+    if only local:
+        keep the row; dirty = 1; include it in this upload
+    if only remote:
+        insert it: rev = remote.rev, dirty = 0, updated_at = remote.updated_at,
+        api_id/category from remote.payload
     if both:
         if local.dirty and remote.rev > local.rev:
-            stage remote in sync_conflict; keep the local row as it is
-            and exclude it from this upload                          # user decides (§5.1)
+            stage the remote copy in sync_conflict (detected_at = now);
+            keep the local row unchanged and exclude it from this upload   # user decides (§5.1)
         else:
-            # equal revs: a dirty local row wins (its push gets the next rev); two clean
-            # rows at the same rev are already identical
+            # rev never decreases on the server, so local.rev <= remote.rev here
             winner = (remote.rev > local.rev) ? remote : local
-            if remote.deleted_at != nil and remote.rev >= local.rev → tombstone wins
-            elif local.deleted_at != nil and local.rev >= remote.rev → keep tombstone
-            else                                   → winner's status/dates
-            if winner is live: payload = fillMissing(winner.payload, other.payload)  # never lose work
-            created_at = min(local.created_at, remote.created_at)
-            modified_at = max(local.modified_at, remote.modified_at)
-            rev = max(local.rev, remote.rev); dirty = 0
-            recompute display from payload when live
+            if remote.deleted_at != nil and remote.rev >= local.rev:
+                deleted_at = remote.deleted_at
+                payload    = local.payload        # keep the real document; never copy a stub in
+            elif local.deleted_at != nil and local.rev >= remote.rev:
+                deleted_at = local.deleted_at
+                payload    = local.payload
+            else:
+                deleted_at = winner.deleted_at    # nil: both sides live
+                payload    = fillMissing(winner.payload, other.payload)  # never lose work
+            status       = winner.status
+            detail_state = winner.detail_state
+            created_at   = min(local.created_at, remote.created_at)
+            modified_at  = max(local.modified_at, remote.modified_at)
+            updated_at   = max(local.updated_at, remote.updated_at)
+            rev          = max(local.rev, remote.rev)
+            dirty        = (winner is local) ? local.dirty : 0
+            recompute display from payload when deleted_at == nil
+            if dirty: include it in this upload
 ```
+
+The output is three lists, each sorted by `id` (conflicts by `item_id`) so two clients can
+compare them exactly: `rows` (the local table after the merge, all twelve columns of §4),
+`upload` (one wire row per dirty row — `id`, `rev`, `updated_at`, `deleted_at`, `status`,
+`created_at`, `modified_at`, `detail_state`, `payload` — where a tombstone carries the §5.2 stub
+and `rev` is still the pre-push value; the server assigns the new rev), and `conflicts` (one
+`{ item_id, remote_rev, remote }` per staged row, where `remote` is the decrypted remote wire
+row). `detected_at` is detection time, not data, so it is never part of a fixture.
 
 Rules:
 
@@ -300,11 +332,16 @@ Rules:
    (`sync-service.md` §6–§7). The Settings danger zone ("Delete all items") is this rule applied
    to every live row — each gets `deleted_at = now`, `dirty = 1` — so with sync on it propagates
    to every device, and it is refused while conflict decisions are pending.
-4. **Payloads merge by filling nulls**: if one side has `book.work`/`book.edition` and the other
-   does not, the richer payload wins for those subtrees; conflicting non-null values follow the
-   rev rule.
+4. **Payloads merge by filling nulls**: `fillMissing(base, donor)` keeps every non-null `base`
+   value and takes `donor`'s value for each key that `base` is missing or holds as `null`; when
+   both sides hold an object under the same key it recurses. Arrays and scalars are taken whole
+   from `donor`, never element-merged. This is how a payload with `book.work`/`book.edition`
+   enriches one without them; conflicting non-null values still follow the rev rule. It applies
+   to live rows only: never call it for a tombstone, and never copy a stub into a live document.
 5. **Deterministic convergence**: given the same inputs in any order, both devices must produce
-   byte-identical rows — and the same staged conflict. This is what the merge fixtures test.
+   byte-identical rows — and the same staged conflict. Output lists are sorted (`rows`/`upload`
+   by `id`, `conflicts` by `item_id`), so "identical" includes order. This is what the merge
+   fixtures test.
 6. **No field-level merge.** Two devices editing different fields of the same item still collide;
    the user picks one document in the conflict screen. Accepted for a personal collection;
    documented in the ADR.
@@ -319,11 +356,14 @@ the phase tests.
   <date>"**. The dates are `modified_at` rendered for the user; they are never compared — `rev`
   already decided that a conflict exists.
 - **Keep local**: clear the staged row and leave `dirty = 1`; the client pushes immediately and
-  the new `rev` wins everywhere. If the push cannot complete (offline), the next sync re-detects
-  the conflict — a decision is final only once it reaches the server.
+  the new `rev` wins everywhere. A live row uploads its full payload; a locally deleted row
+  uploads the §5.2 stub, so keeping the local delete propagates it. If the push cannot complete
+  (offline), the next sync re-detects the conflict — a decision is final only once it reaches the
+  server.
 - **Keep remote**: replace the local row with the staged copy (`rev = remote.rev`, `dirty = 0`,
-  `deleted_at` as staged) and delete the staged row. An adopted tombstone keeps the local payload;
-  the stub is a wire format only.
+  `updated_at = remote.updated_at`, `deleted_at` as staged, `api_id`/`category` from the staged
+  payload) and delete the staged row. An adopted tombstone keeps the local payload; the stub is a
+  wire format only.
 - Several conflicts queue at once: per-item choice plus **keep all local** / **keep all remote**.
 - While a conflict is pending: the collection shows a banner and the affected card a badge, the
   sync settings screen lists the queue, and **key rotation and "Delete all items" are refused**
@@ -416,23 +456,78 @@ A single JSON file, human-readable, used for backup and platform migration:
 ## 8. Fixtures
 
 ```
-shared/fixtures/
-├── identity.json          # UUIDv5 vectors, §3
-├── api/
-│   ├── igdb-games.json    # real IGDB search response (from ../../mosaic/lib/services/examples/)
-│   ├── ol-search.json
-│   ├── ol-work.json
-│   └── ol-edition.json
-└── merge/
-    ├── case-01-add-both-sides.json           # different ids added on each side → union, both upload
-    ├── case-02-status-conflict.json          # dirty vs newer remote → staged, not merged
-    ├── case-03-delete-vs-edit.json           # local edit, remote tombstone → staged
-    ├── case-04-resurrect.json                # keep-local resolution of a delete conflict
-    ├── case-05-payload-fill.json
-    ├── case-06-deterministic-order.json
-    ├── case-07-clean-vs-remote-change.json   # no pending change → remote applies, no picker
-    └── case-08-tombstone-stub.json           # a deleted row uploads the §5.2 stub
+shared/
+├── schema.sql                        # §4, canonical DDL
+├── item.schema.json                  # §1 envelope
+├── scripts/verify_contract.py        # stdlib checks: JSON, ids, DDL, fixture shape/display
+└── fixtures/
+    ├── identity.json                 # UUIDv5 vectors, §3
+    ├── api/
+    │   ├── igdb-games.json           # real IGDB search response
+    │   ├── ol-search.json            # real Open Library search response
+    │   ├── ol-search-sparse.json     # same envelope, docs with absent arrays/editions
+    │   ├── ol-work.json              # real work: description as a string
+    │   ├── ol-work-description-object.json   # description as { type, value }
+    │   ├── ol-edition.json           # real edition: contributions as [String]
+    │   └── ol-edition-contributions-objects.json  # contributions as [{ name }]
+    └── merge/
+        ├── case-01-add-both-sides.json           # different ids added on each side → union, both upload
+        ├── case-02-status-conflict.json          # dirty vs newer remote → staged, not merged
+        ├── case-03-delete-vs-edit.json           # local edit, remote tombstone → staged
+        ├── case-04-resurrect.json                # keep-local resolution of a delete conflict
+        ├── case-05-payload-fill.json             # equal revs, local dirty → fill nulls, push
+        ├── case-06-deterministic-order.json      # mixed union; input order must not matter
+        ├── case-07-clean-vs-remote-change.json   # no pending change → remote applies, no picker
+        ├── case-08-tombstone-stub.json           # a deleted row uploads the §5.2 stub
+        ├── case-09-tombstone-wins.json           # clean vs newer remote tombstone → deletion applies
+        └── case-10-keep-remote.json              # keep-remote adopts the tombstone, keeps local payload
 ```
+
+The four `api/` files without a suffix are verbatim responses copied from `../mosaic`
+(`lib/services/examples` and `test/fixtures`); only the search `q` was normalised. The other three
+are the same shapes with one deliberate variation each, because both serializers must survive them
+(`description`/`first_sentence` as object or string, `contributions` as strings or objects, absent
+search arrays). None contains account, device or personal data.
+
+### 8.1 Merge vector shape
+
+Every `merge/*.json` file is one `{input, expected}` pair:
+
+```json
+{
+  "case": "case-02-status-conflict",
+  "description": "one line of intent",
+  "orderIndependent": false,
+  "local":  [ LocalRow, … ],
+  "remote": [ WireRow, … ],
+  "resolution": null,
+  "expected": {
+    "rows": [ LocalRow, … ],
+    "upload": [ WireRow, … ],
+    "conflicts": [ { "item_id": "…", "remote_rev": 4, "remote": WireRow } ]
+  }
+}
+```
+
+- **LocalRow** is exactly the twelve columns of §4, with `payload` as a JSON object (not a string
+  inside a string, for readability). Use it for `local` and for `expected.rows`.
+- **WireRow** is the decrypted remote row of `sync-service.md` §3.1: `id`, `rev`, `updated_at`,
+  `deleted_at`, `status`, `created_at`, `modified_at`, `detail_state`, `payload`. The same shape is
+  the `remote` input, the `upload` output and the staged `conflicts[].remote`.
+- `resolution` is `null` or `{ "itemId": "…", "choice": "keepLocal" | "keepRemote" }`; when set,
+  the client runs the merge and then applies §5.1 to that item. `rows`, `upload` and `conflicts`
+  describe the post-resolution state, so `case-04` ends with an empty queue and a live upload,
+  and `case-10` adopts a tombstone while keeping the local payload.
+- Outputs are compared exactly and in order: `rows`/`upload` sorted by `id`, `conflicts` by
+  `item_id`. When `orderIndependent` is `true`, the test reverses `local` and `remote` and expects
+  the same output. `detected_at` is not in the vector (it is `now`).
+- Every payload must validate against `item.schema.json`, except a tombstone's stub (§5.2), and
+  every `display` object must equal §1.1 applied to its payload. `scripts/verify_contract.py`
+  checks both, the ids, the DDL and the file shapes:
+
+  ```bash
+  python3 shared/scripts/verify_contract.py
+  ```
 
 Every client test suite loads these files, not hand-written copies. That is what prevents the
 iOS and Android merges from diverging silently.

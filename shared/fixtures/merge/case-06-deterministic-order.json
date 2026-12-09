@@ -1,0 +1,902 @@
+{
+  "case": "case-06-deterministic-order",
+  "description": "A mixed union: one staged conflict, one download and one upload. Reversing the input arrays must produce this exact output.",
+  "orderIndependent": true,
+  "local": [
+    {
+      "id": "6ab93668-6f5e-53f6-92a6-4d58bded0ae0",
+      "api_id": "/works/OL27448W",
+      "category": "book",
+      "status": "finished",
+      "created_at": 1765000000,
+      "modified_at": 1765200000,
+      "detail_state": "complete",
+      "payload": {
+        "schemaVersion": 1,
+        "category": "book",
+        "apiId": "/works/OL27448W",
+        "game": null,
+        "book": {
+          "search": {
+            "key": "/works/OL27448W",
+            "title": "The Lord of the Rings",
+            "author_name": [
+              "J. R. R. Tolkien"
+            ],
+            "first_publish_year": 1954,
+            "number_of_pages_median": 1216,
+            "subject": [
+              "Fantasy",
+              "Adventure"
+            ],
+            "place": [
+              "Middle-earth"
+            ],
+            "person": [
+              "Frodo Baggins"
+            ],
+            "editions": {
+              "docs": [
+                {
+                  "key": "/books/OL7353617M",
+                  "title": "The Lord of the Rings",
+                  "cover_i": 123456,
+                  "publish_date": [
+                    "Oct 30, 2002"
+                  ],
+                  "author_name": [
+                    "J. R. R. Tolkien"
+                  ],
+                  "isbn": [
+                    "9780618640157"
+                  ]
+                }
+              ]
+            }
+          },
+          "work": {
+            "key": "/works/OL27448W",
+            "title": "The Lord of the Rings",
+            "description": "An epic high-fantasy novel.",
+            "first_sentence": {
+              "type": "/type/text",
+              "value": "When Mr. Bilbo Baggins of Bag End announced that he would shortly be celebrating his eleventy-first birthday..."
+            },
+            "excerpts": [
+              {
+                "comment": "Opening",
+                "excerpt": "One Ring to rule them all."
+              }
+            ]
+          },
+          "edition": {
+            "key": "/books/OL7353617M",
+            "title": "The Lord of the Rings",
+            "publishers": [
+              "George Allen & Unwin"
+            ],
+            "contributions": [
+              "J. R. R. Tolkien (Author)"
+            ],
+            "physical_format": "Hardcover",
+            "number_of_pages": 1178,
+            "isbn_10": [
+              "0618640150"
+            ],
+            "isbn_13": [
+              "9780618640157"
+            ],
+            "contributors": [
+              {
+                "role": "Author",
+                "name": "J. R. R. Tolkien"
+              }
+            ]
+          }
+        },
+        "display": {
+          "name": "The Lord of the Rings",
+          "shortDesc": " J. R. R. Tolkien, (Oct 30, 2002)",
+          "thumbURL": "https://covers.openlibrary.org/b/id/123456-S.jpg",
+          "coverURL": "https://covers.openlibrary.org/b/id/123456-L.jpg",
+          "summary": "An epic high-fantasy novel.",
+          "storyInfo": [
+            {
+              "label": "Opening",
+              "value": "One Ring to rule them all."
+            },
+            {
+              "label": "First sentence",
+              "value": "When Mr. Bilbo Baggins of Bag End announced that he would shortly be celebrating his eleventy-first birthday..."
+            },
+            {
+              "label": "Subjects",
+              "value": "Fantasy, Adventure"
+            }
+          ],
+          "itemInfo": [
+            {
+              "label": "Publishers",
+              "value": "George Allen & Unwin"
+            },
+            {
+              "label": "Author",
+              "value": "J. R. R. Tolkien"
+            },
+            {
+              "label": "Format",
+              "value": "Hardcover"
+            },
+            {
+              "label": "Contributors",
+              "value": "J. R. R. Tolkien (Author)"
+            },
+            {
+              "label": "ISBN",
+              "value": "9780618640157"
+            },
+            {
+              "label": "Original title",
+              "value": "The Lord of the Rings"
+            },
+            {
+              "label": "First publication",
+              "value": "1954"
+            },
+            {
+              "label": "Pages",
+              "value": "1216"
+            },
+            {
+              "label": "Places",
+              "value": "Middle-earth"
+            },
+            {
+              "label": "Characters",
+              "value": "Frodo Baggins"
+            }
+          ]
+        }
+      },
+      "updated_at": 1765200000,
+      "deleted_at": null,
+      "rev": 0,
+      "dirty": 1
+    },
+    {
+      "id": "fafe8b42-a4cd-5f79-931d-bb5bd71e2732",
+      "api_id": "1234",
+      "category": "game",
+      "status": "inProgress",
+      "created_at": 1765200000,
+      "modified_at": 1765300000,
+      "detail_state": "complete",
+      "payload": {
+        "schemaVersion": 1,
+        "category": "game",
+        "apiId": "1234",
+        "game": {
+          "id": 1234,
+          "name": "Cyberpunk 2077",
+          "cover": {
+            "id": 999,
+            "url": "//images.igdb.com/igdb/image/upload/t_thumb/abc.jpg"
+          },
+          "first_release_date": 1606780800,
+          "game_type": {
+            "id": 1,
+            "type": "Main Game"
+          },
+          "game_modes": [
+            {
+              "id": 1,
+              "name": "Single player"
+            }
+          ],
+          "genres": [
+            {
+              "id": 5,
+              "name": "Role-playing (RPG)"
+            },
+            {
+              "id": 7,
+              "name": "Shooter"
+            }
+          ],
+          "platforms": [
+            {
+              "id": 6,
+              "name": "PC (Microsoft Windows)"
+            },
+            {
+              "id": 167,
+              "name": "PlayStation 5"
+            }
+          ],
+          "summary": "Cyberpunk 2077 is an open-world action-adventure RPG.",
+          "storyline": "Night City is an American megacity in the Free State of North California."
+        },
+        "book": null,
+        "display": {
+          "name": "Cyberpunk 2077",
+          "shortDesc": " Main Game (2020)",
+          "thumbURL": "https://images.igdb.com/igdb/image/upload/t_thumb_2x/abc.jpg",
+          "coverURL": "https://images.igdb.com/igdb/image/upload/t_cover_big_2x/abc.jpg",
+          "summary": "Cyberpunk 2077 is an open-world action-adventure RPG.",
+          "storyInfo": [
+            {
+              "label": "Storyline",
+              "value": "Night City is an American megacity in the Free State of North California."
+            }
+          ],
+          "itemInfo": [
+            {
+              "label": "Platforms",
+              "value": "PC (Microsoft Windows)\nPlayStation 5"
+            },
+            {
+              "label": "Game modes",
+              "value": "Single player"
+            },
+            {
+              "label": "Genres",
+              "value": "Role-playing (RPG)\nShooter"
+            }
+          ]
+        }
+      },
+      "updated_at": 1765300000,
+      "deleted_at": null,
+      "rev": 3,
+      "dirty": 1
+    }
+  ],
+  "remote": [
+    {
+      "id": "ba9547d0-494d-522e-9592-e991a4f6b58e",
+      "rev": 7,
+      "updated_at": 1765250000,
+      "deleted_at": null,
+      "status": "finished",
+      "created_at": 1765000000,
+      "modified_at": 1765250000,
+      "detail_state": "complete",
+      "payload": {
+        "schemaVersion": 1,
+        "category": "game",
+        "apiId": "1029",
+        "game": {
+          "id": 1029,
+          "name": "Doom Eternal"
+        },
+        "book": null,
+        "display": {
+          "name": "Doom Eternal",
+          "shortDesc": "No release date",
+          "thumbURL": null,
+          "coverURL": null,
+          "summary": null,
+          "storyInfo": [],
+          "itemInfo": []
+        }
+      }
+    },
+    {
+      "id": "fafe8b42-a4cd-5f79-931d-bb5bd71e2732",
+      "rev": 4,
+      "updated_at": 1765350000,
+      "deleted_at": null,
+      "status": "finished",
+      "created_at": 1765200000,
+      "modified_at": 1765350000,
+      "detail_state": "complete",
+      "payload": {
+        "schemaVersion": 1,
+        "category": "game",
+        "apiId": "1234",
+        "game": {
+          "id": 1234,
+          "name": "Cyberpunk 2077",
+          "cover": {
+            "id": 999,
+            "url": "//images.igdb.com/igdb/image/upload/t_thumb/abc.jpg"
+          },
+          "first_release_date": 1606780800,
+          "game_type": {
+            "id": 1,
+            "type": "Main Game"
+          },
+          "game_modes": [
+            {
+              "id": 1,
+              "name": "Single player"
+            }
+          ],
+          "genres": [
+            {
+              "id": 5,
+              "name": "Role-playing (RPG)"
+            },
+            {
+              "id": 7,
+              "name": "Shooter"
+            }
+          ],
+          "platforms": [
+            {
+              "id": 6,
+              "name": "PC (Microsoft Windows)"
+            },
+            {
+              "id": 167,
+              "name": "PlayStation 5"
+            }
+          ],
+          "summary": "Cyberpunk 2077 is an open-world RPG set in Night City.",
+          "storyline": "Night City is an American megacity in the Free State of North California."
+        },
+        "book": null,
+        "display": {
+          "name": "Cyberpunk 2077",
+          "shortDesc": " Main Game (2020)",
+          "thumbURL": "https://images.igdb.com/igdb/image/upload/t_thumb_2x/abc.jpg",
+          "coverURL": "https://images.igdb.com/igdb/image/upload/t_cover_big_2x/abc.jpg",
+          "summary": "Cyberpunk 2077 is an open-world RPG set in Night City.",
+          "storyInfo": [
+            {
+              "label": "Storyline",
+              "value": "Night City is an American megacity in the Free State of North California."
+            }
+          ],
+          "itemInfo": [
+            {
+              "label": "Platforms",
+              "value": "PC (Microsoft Windows)\nPlayStation 5"
+            },
+            {
+              "label": "Game modes",
+              "value": "Single player"
+            },
+            {
+              "label": "Genres",
+              "value": "Role-playing (RPG)\nShooter"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "resolution": null,
+  "expected": {
+    "rows": [
+      {
+        "id": "6ab93668-6f5e-53f6-92a6-4d58bded0ae0",
+        "api_id": "/works/OL27448W",
+        "category": "book",
+        "status": "finished",
+        "created_at": 1765000000,
+        "modified_at": 1765200000,
+        "detail_state": "complete",
+        "payload": {
+          "schemaVersion": 1,
+          "category": "book",
+          "apiId": "/works/OL27448W",
+          "game": null,
+          "book": {
+            "search": {
+              "key": "/works/OL27448W",
+              "title": "The Lord of the Rings",
+              "author_name": [
+                "J. R. R. Tolkien"
+              ],
+              "first_publish_year": 1954,
+              "number_of_pages_median": 1216,
+              "subject": [
+                "Fantasy",
+                "Adventure"
+              ],
+              "place": [
+                "Middle-earth"
+              ],
+              "person": [
+                "Frodo Baggins"
+              ],
+              "editions": {
+                "docs": [
+                  {
+                    "key": "/books/OL7353617M",
+                    "title": "The Lord of the Rings",
+                    "cover_i": 123456,
+                    "publish_date": [
+                      "Oct 30, 2002"
+                    ],
+                    "author_name": [
+                      "J. R. R. Tolkien"
+                    ],
+                    "isbn": [
+                      "9780618640157"
+                    ]
+                  }
+                ]
+              }
+            },
+            "work": {
+              "key": "/works/OL27448W",
+              "title": "The Lord of the Rings",
+              "description": "An epic high-fantasy novel.",
+              "first_sentence": {
+                "type": "/type/text",
+                "value": "When Mr. Bilbo Baggins of Bag End announced that he would shortly be celebrating his eleventy-first birthday..."
+              },
+              "excerpts": [
+                {
+                  "comment": "Opening",
+                  "excerpt": "One Ring to rule them all."
+                }
+              ]
+            },
+            "edition": {
+              "key": "/books/OL7353617M",
+              "title": "The Lord of the Rings",
+              "publishers": [
+                "George Allen & Unwin"
+              ],
+              "contributions": [
+                "J. R. R. Tolkien (Author)"
+              ],
+              "physical_format": "Hardcover",
+              "number_of_pages": 1178,
+              "isbn_10": [
+                "0618640150"
+              ],
+              "isbn_13": [
+                "9780618640157"
+              ],
+              "contributors": [
+                {
+                  "role": "Author",
+                  "name": "J. R. R. Tolkien"
+                }
+              ]
+            }
+          },
+          "display": {
+            "name": "The Lord of the Rings",
+            "shortDesc": " J. R. R. Tolkien, (Oct 30, 2002)",
+            "thumbURL": "https://covers.openlibrary.org/b/id/123456-S.jpg",
+            "coverURL": "https://covers.openlibrary.org/b/id/123456-L.jpg",
+            "summary": "An epic high-fantasy novel.",
+            "storyInfo": [
+              {
+                "label": "Opening",
+                "value": "One Ring to rule them all."
+              },
+              {
+                "label": "First sentence",
+                "value": "When Mr. Bilbo Baggins of Bag End announced that he would shortly be celebrating his eleventy-first birthday..."
+              },
+              {
+                "label": "Subjects",
+                "value": "Fantasy, Adventure"
+              }
+            ],
+            "itemInfo": [
+              {
+                "label": "Publishers",
+                "value": "George Allen & Unwin"
+              },
+              {
+                "label": "Author",
+                "value": "J. R. R. Tolkien"
+              },
+              {
+                "label": "Format",
+                "value": "Hardcover"
+              },
+              {
+                "label": "Contributors",
+                "value": "J. R. R. Tolkien (Author)"
+              },
+              {
+                "label": "ISBN",
+                "value": "9780618640157"
+              },
+              {
+                "label": "Original title",
+                "value": "The Lord of the Rings"
+              },
+              {
+                "label": "First publication",
+                "value": "1954"
+              },
+              {
+                "label": "Pages",
+                "value": "1216"
+              },
+              {
+                "label": "Places",
+                "value": "Middle-earth"
+              },
+              {
+                "label": "Characters",
+                "value": "Frodo Baggins"
+              }
+            ]
+          }
+        },
+        "updated_at": 1765200000,
+        "deleted_at": null,
+        "rev": 0,
+        "dirty": 1
+      },
+      {
+        "id": "ba9547d0-494d-522e-9592-e991a4f6b58e",
+        "api_id": "1029",
+        "category": "game",
+        "status": "finished",
+        "created_at": 1765000000,
+        "modified_at": 1765250000,
+        "detail_state": "complete",
+        "payload": {
+          "schemaVersion": 1,
+          "category": "game",
+          "apiId": "1029",
+          "game": {
+            "id": 1029,
+            "name": "Doom Eternal"
+          },
+          "book": null,
+          "display": {
+            "name": "Doom Eternal",
+            "shortDesc": "No release date",
+            "thumbURL": null,
+            "coverURL": null,
+            "summary": null,
+            "storyInfo": [],
+            "itemInfo": []
+          }
+        },
+        "updated_at": 1765250000,
+        "deleted_at": null,
+        "rev": 7,
+        "dirty": 0
+      },
+      {
+        "id": "fafe8b42-a4cd-5f79-931d-bb5bd71e2732",
+        "api_id": "1234",
+        "category": "game",
+        "status": "inProgress",
+        "created_at": 1765200000,
+        "modified_at": 1765300000,
+        "detail_state": "complete",
+        "payload": {
+          "schemaVersion": 1,
+          "category": "game",
+          "apiId": "1234",
+          "game": {
+            "id": 1234,
+            "name": "Cyberpunk 2077",
+            "cover": {
+              "id": 999,
+              "url": "//images.igdb.com/igdb/image/upload/t_thumb/abc.jpg"
+            },
+            "first_release_date": 1606780800,
+            "game_type": {
+              "id": 1,
+              "type": "Main Game"
+            },
+            "game_modes": [
+              {
+                "id": 1,
+                "name": "Single player"
+              }
+            ],
+            "genres": [
+              {
+                "id": 5,
+                "name": "Role-playing (RPG)"
+              },
+              {
+                "id": 7,
+                "name": "Shooter"
+              }
+            ],
+            "platforms": [
+              {
+                "id": 6,
+                "name": "PC (Microsoft Windows)"
+              },
+              {
+                "id": 167,
+                "name": "PlayStation 5"
+              }
+            ],
+            "summary": "Cyberpunk 2077 is an open-world action-adventure RPG.",
+            "storyline": "Night City is an American megacity in the Free State of North California."
+          },
+          "book": null,
+          "display": {
+            "name": "Cyberpunk 2077",
+            "shortDesc": " Main Game (2020)",
+            "thumbURL": "https://images.igdb.com/igdb/image/upload/t_thumb_2x/abc.jpg",
+            "coverURL": "https://images.igdb.com/igdb/image/upload/t_cover_big_2x/abc.jpg",
+            "summary": "Cyberpunk 2077 is an open-world action-adventure RPG.",
+            "storyInfo": [
+              {
+                "label": "Storyline",
+                "value": "Night City is an American megacity in the Free State of North California."
+              }
+            ],
+            "itemInfo": [
+              {
+                "label": "Platforms",
+                "value": "PC (Microsoft Windows)\nPlayStation 5"
+              },
+              {
+                "label": "Game modes",
+                "value": "Single player"
+              },
+              {
+                "label": "Genres",
+                "value": "Role-playing (RPG)\nShooter"
+              }
+            ]
+          }
+        },
+        "updated_at": 1765300000,
+        "deleted_at": null,
+        "rev": 3,
+        "dirty": 1
+      }
+    ],
+    "upload": [
+      {
+        "id": "6ab93668-6f5e-53f6-92a6-4d58bded0ae0",
+        "rev": 0,
+        "updated_at": 1765200000,
+        "deleted_at": null,
+        "status": "finished",
+        "created_at": 1765000000,
+        "modified_at": 1765200000,
+        "detail_state": "complete",
+        "payload": {
+          "schemaVersion": 1,
+          "category": "book",
+          "apiId": "/works/OL27448W",
+          "game": null,
+          "book": {
+            "search": {
+              "key": "/works/OL27448W",
+              "title": "The Lord of the Rings",
+              "author_name": [
+                "J. R. R. Tolkien"
+              ],
+              "first_publish_year": 1954,
+              "number_of_pages_median": 1216,
+              "subject": [
+                "Fantasy",
+                "Adventure"
+              ],
+              "place": [
+                "Middle-earth"
+              ],
+              "person": [
+                "Frodo Baggins"
+              ],
+              "editions": {
+                "docs": [
+                  {
+                    "key": "/books/OL7353617M",
+                    "title": "The Lord of the Rings",
+                    "cover_i": 123456,
+                    "publish_date": [
+                      "Oct 30, 2002"
+                    ],
+                    "author_name": [
+                      "J. R. R. Tolkien"
+                    ],
+                    "isbn": [
+                      "9780618640157"
+                    ]
+                  }
+                ]
+              }
+            },
+            "work": {
+              "key": "/works/OL27448W",
+              "title": "The Lord of the Rings",
+              "description": "An epic high-fantasy novel.",
+              "first_sentence": {
+                "type": "/type/text",
+                "value": "When Mr. Bilbo Baggins of Bag End announced that he would shortly be celebrating his eleventy-first birthday..."
+              },
+              "excerpts": [
+                {
+                  "comment": "Opening",
+                  "excerpt": "One Ring to rule them all."
+                }
+              ]
+            },
+            "edition": {
+              "key": "/books/OL7353617M",
+              "title": "The Lord of the Rings",
+              "publishers": [
+                "George Allen & Unwin"
+              ],
+              "contributions": [
+                "J. R. R. Tolkien (Author)"
+              ],
+              "physical_format": "Hardcover",
+              "number_of_pages": 1178,
+              "isbn_10": [
+                "0618640150"
+              ],
+              "isbn_13": [
+                "9780618640157"
+              ],
+              "contributors": [
+                {
+                  "role": "Author",
+                  "name": "J. R. R. Tolkien"
+                }
+              ]
+            }
+          },
+          "display": {
+            "name": "The Lord of the Rings",
+            "shortDesc": " J. R. R. Tolkien, (Oct 30, 2002)",
+            "thumbURL": "https://covers.openlibrary.org/b/id/123456-S.jpg",
+            "coverURL": "https://covers.openlibrary.org/b/id/123456-L.jpg",
+            "summary": "An epic high-fantasy novel.",
+            "storyInfo": [
+              {
+                "label": "Opening",
+                "value": "One Ring to rule them all."
+              },
+              {
+                "label": "First sentence",
+                "value": "When Mr. Bilbo Baggins of Bag End announced that he would shortly be celebrating his eleventy-first birthday..."
+              },
+              {
+                "label": "Subjects",
+                "value": "Fantasy, Adventure"
+              }
+            ],
+            "itemInfo": [
+              {
+                "label": "Publishers",
+                "value": "George Allen & Unwin"
+              },
+              {
+                "label": "Author",
+                "value": "J. R. R. Tolkien"
+              },
+              {
+                "label": "Format",
+                "value": "Hardcover"
+              },
+              {
+                "label": "Contributors",
+                "value": "J. R. R. Tolkien (Author)"
+              },
+              {
+                "label": "ISBN",
+                "value": "9780618640157"
+              },
+              {
+                "label": "Original title",
+                "value": "The Lord of the Rings"
+              },
+              {
+                "label": "First publication",
+                "value": "1954"
+              },
+              {
+                "label": "Pages",
+                "value": "1216"
+              },
+              {
+                "label": "Places",
+                "value": "Middle-earth"
+              },
+              {
+                "label": "Characters",
+                "value": "Frodo Baggins"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "conflicts": [
+      {
+        "item_id": "fafe8b42-a4cd-5f79-931d-bb5bd71e2732",
+        "remote_rev": 4,
+        "remote": {
+          "id": "fafe8b42-a4cd-5f79-931d-bb5bd71e2732",
+          "rev": 4,
+          "updated_at": 1765350000,
+          "deleted_at": null,
+          "status": "finished",
+          "created_at": 1765200000,
+          "modified_at": 1765350000,
+          "detail_state": "complete",
+          "payload": {
+            "schemaVersion": 1,
+            "category": "game",
+            "apiId": "1234",
+            "game": {
+              "id": 1234,
+              "name": "Cyberpunk 2077",
+              "cover": {
+                "id": 999,
+                "url": "//images.igdb.com/igdb/image/upload/t_thumb/abc.jpg"
+              },
+              "first_release_date": 1606780800,
+              "game_type": {
+                "id": 1,
+                "type": "Main Game"
+              },
+              "game_modes": [
+                {
+                  "id": 1,
+                  "name": "Single player"
+                }
+              ],
+              "genres": [
+                {
+                  "id": 5,
+                  "name": "Role-playing (RPG)"
+                },
+                {
+                  "id": 7,
+                  "name": "Shooter"
+                }
+              ],
+              "platforms": [
+                {
+                  "id": 6,
+                  "name": "PC (Microsoft Windows)"
+                },
+                {
+                  "id": 167,
+                  "name": "PlayStation 5"
+                }
+              ],
+              "summary": "Cyberpunk 2077 is an open-world RPG set in Night City.",
+              "storyline": "Night City is an American megacity in the Free State of North California."
+            },
+            "book": null,
+            "display": {
+              "name": "Cyberpunk 2077",
+              "shortDesc": " Main Game (2020)",
+              "thumbURL": "https://images.igdb.com/igdb/image/upload/t_thumb_2x/abc.jpg",
+              "coverURL": "https://images.igdb.com/igdb/image/upload/t_cover_big_2x/abc.jpg",
+              "summary": "Cyberpunk 2077 is an open-world RPG set in Night City.",
+              "storyInfo": [
+                {
+                  "label": "Storyline",
+                  "value": "Night City is an American megacity in the Free State of North California."
+                }
+              ],
+              "itemInfo": [
+                {
+                  "label": "Platforms",
+                  "value": "PC (Microsoft Windows)\nPlayStation 5"
+                },
+                {
+                  "label": "Game modes",
+                  "value": "Single player"
+                },
+                {
+                  "label": "Genres",
+                  "value": "Role-playing (RPG)\nShooter"
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  }
+}

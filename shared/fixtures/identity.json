@@ -1,0 +1,31 @@
+{
+  "namespace": "b1e7a4c2-6f3d-4a58-9c0e-7d2b5f8a1c93",
+  "algorithm": "UUIDv5 (RFC 4122, SHA-1) over the UTF-8 name \"<category>:<apiId>\"",
+  "description": "Frozen identity vectors from docs/data-contract.md §3. Both clients must reproduce every id from category + apiId; the namespace is never changed.",
+  "vectors": [
+    {
+      "name": "game:1234",
+      "category": "game",
+      "apiId": "1234",
+      "id": "fafe8b42-a4cd-5f79-931d-bb5bd71e2732"
+    },
+    {
+      "name": "game:1029",
+      "category": "game",
+      "apiId": "1029",
+      "id": "ba9547d0-494d-522e-9592-e991a4f6b58e"
+    },
+    {
+      "name": "book:/works/OL27448W",
+      "category": "book",
+      "apiId": "/works/OL27448W",
+      "id": "6ab93668-6f5e-53f6-92a6-4d58bded0ae0"
+    },
+    {
+      "name": "book:/works/OL893415W",
+      "category": "book",
+      "apiId": "/works/OL893415W",
+      "id": "9194136a-e860-5740-848f-b219d9b29fca"
+    }
+  ]
+}

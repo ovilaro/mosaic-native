@@ -1,0 +1,22 @@
+{
+  "numFound": 2,
+  "start": 0,
+  "numFoundExact": true,
+  "num_found": 2,
+  "documentation_url": "https://openlibrary.org/dev/docs/api/search",
+  "q": "unknown",
+  "offset": null,
+  "docs": [
+    {
+      "key": "/works/OL1W",
+      "title": "Only a title"
+    },
+    {
+      "key": "/works/OL2W",
+      "title": "Missing arrays",
+      "author_name": [
+        "A. Author"
+      ]
+    }
+  ]
+}

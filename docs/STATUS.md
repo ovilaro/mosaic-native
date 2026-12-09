@@ -13,28 +13,26 @@ Last updated: **2026-12-09**
 
 ## Where the project is
 
-**Specifications are complete. No application code exists yet.** The repository contains the
-architecture, the contract, both client plans and the service plan; every decision taken so far is
-written down in `docs/` or in the ADR index.
+**IOS0a is done: the shared contract exists.** `shared/` holds the canonical DDL
+(`schema.sql`), the payload envelope schema (`item.schema.json`), the identity, API and merge
+fixtures, and `shared/scripts/verify_contract.py` (green: 18 JSON files, 10 merge cases, DDL and
+display checks). No client or server application code exists yet. The last IOS0a gate line — a
+stub test in each client that reads the shared fixtures — lands with IOS1/AND1, where those test
+suites are born.
 
 ## Next action
 
-**IOS0a — contract artifacts** (`docs/ios-plan.md` §11): `shared/schema.sql`,
-`shared/item.schema.json` and `shared/fixtures/*`. It is small, owned by the orchestrator, and it
-unblocks both clients at once.
-
-Then the mobile tracks start **in parallel**:
-
-- macOS: **IOS0b** (iOS scaffold) → **IOS1** (models)
-- Windows/macOS: **AND0** (Android scaffold) → **AND1** (models, after IOS0a)
+**IOS0b** (iOS scaffold) and **AND0** (Android scaffold) in parallel, on separate machines; the
+trees never overlap. **IOS1** and **AND1** (models and payload) follow against the shared fixtures,
+not against each other.
 
 ## Tracks
 
 | Track | Plan | Next task | Blocked by |
 |---|---|---|---|
-| Contract | `docs/ios-plan.md` §11 | **IOS0a** — schema, payload schema, fixtures | nothing |
-| iOS | `docs/ios-plan.md` §11 | **IOS0b** — XcodeGen, `MosaicCore`, secrets, design system | IOS0a artefacts |
-| Android | `docs/android-plan.md` §12 | **AND0** — Gradle, modules, theme, CI | nothing (AND1 needs IOS0a) |
+| Contract | `docs/ios-plan.md` §11 | **IOS0a** — done: schema, payload schema, fixtures, verifier | nothing |
+| iOS | `docs/ios-plan.md` §11 | **IOS0b** — XcodeGen, `MosaicCore`, secrets, design system | nothing (IOS1 needs IOS0a, done) |
+| Android | `docs/android-plan.md` §12 | **AND0** — Gradle, modules, theme, CI | nothing (AND1 needs IOS0a, done) |
 | Sync service | `docs/server-plan.md` §7 | **SER1** — scaffold, Postgres, health endpoints on the dev host | Node 22 + pnpm on a laptop; dev host with Docker |
 
 ## Sequencing rules

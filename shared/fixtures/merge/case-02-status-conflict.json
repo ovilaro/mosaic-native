@@ -1,0 +1,363 @@
+{
+  "case": "case-02-status-conflict",
+  "description": "Dirty local row versus a newer remote row: stage the remote copy, keep the local row, upload nothing.",
+  "orderIndependent": false,
+  "local": [
+    {
+      "id": "fafe8b42-a4cd-5f79-931d-bb5bd71e2732",
+      "api_id": "1234",
+      "category": "game",
+      "status": "inProgress",
+      "created_at": 1765200000,
+      "modified_at": 1765300000,
+      "detail_state": "complete",
+      "payload": {
+        "schemaVersion": 1,
+        "category": "game",
+        "apiId": "1234",
+        "game": {
+          "id": 1234,
+          "name": "Cyberpunk 2077",
+          "cover": {
+            "id": 999,
+            "url": "//images.igdb.com/igdb/image/upload/t_thumb/abc.jpg"
+          },
+          "first_release_date": 1606780800,
+          "game_type": {
+            "id": 1,
+            "type": "Main Game"
+          },
+          "game_modes": [
+            {
+              "id": 1,
+              "name": "Single player"
+            }
+          ],
+          "genres": [
+            {
+              "id": 5,
+              "name": "Role-playing (RPG)"
+            },
+            {
+              "id": 7,
+              "name": "Shooter"
+            }
+          ],
+          "platforms": [
+            {
+              "id": 6,
+              "name": "PC (Microsoft Windows)"
+            },
+            {
+              "id": 167,
+              "name": "PlayStation 5"
+            }
+          ],
+          "summary": "Cyberpunk 2077 is an open-world action-adventure RPG.",
+          "storyline": "Night City is an American megacity in the Free State of North California."
+        },
+        "book": null,
+        "display": {
+          "name": "Cyberpunk 2077",
+          "shortDesc": " Main Game (2020)",
+          "thumbURL": "https://images.igdb.com/igdb/image/upload/t_thumb_2x/abc.jpg",
+          "coverURL": "https://images.igdb.com/igdb/image/upload/t_cover_big_2x/abc.jpg",
+          "summary": "Cyberpunk 2077 is an open-world action-adventure RPG.",
+          "storyInfo": [
+            {
+              "label": "Storyline",
+              "value": "Night City is an American megacity in the Free State of North California."
+            }
+          ],
+          "itemInfo": [
+            {
+              "label": "Platforms",
+              "value": "PC (Microsoft Windows)\nPlayStation 5"
+            },
+            {
+              "label": "Game modes",
+              "value": "Single player"
+            },
+            {
+              "label": "Genres",
+              "value": "Role-playing (RPG)\nShooter"
+            }
+          ]
+        }
+      },
+      "updated_at": 1765300000,
+      "deleted_at": null,
+      "rev": 3,
+      "dirty": 1
+    }
+  ],
+  "remote": [
+    {
+      "id": "fafe8b42-a4cd-5f79-931d-bb5bd71e2732",
+      "rev": 4,
+      "updated_at": 1765350000,
+      "deleted_at": null,
+      "status": "finished",
+      "created_at": 1765200000,
+      "modified_at": 1765350000,
+      "detail_state": "complete",
+      "payload": {
+        "schemaVersion": 1,
+        "category": "game",
+        "apiId": "1234",
+        "game": {
+          "id": 1234,
+          "name": "Cyberpunk 2077",
+          "cover": {
+            "id": 999,
+            "url": "//images.igdb.com/igdb/image/upload/t_thumb/abc.jpg"
+          },
+          "first_release_date": 1606780800,
+          "game_type": {
+            "id": 1,
+            "type": "Main Game"
+          },
+          "game_modes": [
+            {
+              "id": 1,
+              "name": "Single player"
+            }
+          ],
+          "genres": [
+            {
+              "id": 5,
+              "name": "Role-playing (RPG)"
+            },
+            {
+              "id": 7,
+              "name": "Shooter"
+            }
+          ],
+          "platforms": [
+            {
+              "id": 6,
+              "name": "PC (Microsoft Windows)"
+            },
+            {
+              "id": 167,
+              "name": "PlayStation 5"
+            }
+          ],
+          "summary": "Cyberpunk 2077 is an open-world RPG set in Night City.",
+          "storyline": "Night City is an American megacity in the Free State of North California."
+        },
+        "book": null,
+        "display": {
+          "name": "Cyberpunk 2077",
+          "shortDesc": " Main Game (2020)",
+          "thumbURL": "https://images.igdb.com/igdb/image/upload/t_thumb_2x/abc.jpg",
+          "coverURL": "https://images.igdb.com/igdb/image/upload/t_cover_big_2x/abc.jpg",
+          "summary": "Cyberpunk 2077 is an open-world RPG set in Night City.",
+          "storyInfo": [
+            {
+              "label": "Storyline",
+              "value": "Night City is an American megacity in the Free State of North California."
+            }
+          ],
+          "itemInfo": [
+            {
+              "label": "Platforms",
+              "value": "PC (Microsoft Windows)\nPlayStation 5"
+            },
+            {
+              "label": "Game modes",
+              "value": "Single player"
+            },
+            {
+              "label": "Genres",
+              "value": "Role-playing (RPG)\nShooter"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "resolution": null,
+  "expected": {
+    "rows": [
+      {
+        "id": "fafe8b42-a4cd-5f79-931d-bb5bd71e2732",
+        "api_id": "1234",
+        "category": "game",
+        "status": "inProgress",
+        "created_at": 1765200000,
+        "modified_at": 1765300000,
+        "detail_state": "complete",
+        "payload": {
+          "schemaVersion": 1,
+          "category": "game",
+          "apiId": "1234",
+          "game": {
+            "id": 1234,
+            "name": "Cyberpunk 2077",
+            "cover": {
+              "id": 999,
+              "url": "//images.igdb.com/igdb/image/upload/t_thumb/abc.jpg"
+            },
+            "first_release_date": 1606780800,
+            "game_type": {
+              "id": 1,
+              "type": "Main Game"
+            },
+            "game_modes": [
+              {
+                "id": 1,
+                "name": "Single player"
+              }
+            ],
+            "genres": [
+              {
+                "id": 5,
+                "name": "Role-playing (RPG)"
+              },
+              {
+                "id": 7,
+                "name": "Shooter"
+              }
+            ],
+            "platforms": [
+              {
+                "id": 6,
+                "name": "PC (Microsoft Windows)"
+              },
+              {
+                "id": 167,
+                "name": "PlayStation 5"
+              }
+            ],
+            "summary": "Cyberpunk 2077 is an open-world action-adventure RPG.",
+            "storyline": "Night City is an American megacity in the Free State of North California."
+          },
+          "book": null,
+          "display": {
+            "name": "Cyberpunk 2077",
+            "shortDesc": " Main Game (2020)",
+            "thumbURL": "https://images.igdb.com/igdb/image/upload/t_thumb_2x/abc.jpg",
+            "coverURL": "https://images.igdb.com/igdb/image/upload/t_cover_big_2x/abc.jpg",
+            "summary": "Cyberpunk 2077 is an open-world action-adventure RPG.",
+            "storyInfo": [
+              {
+                "label": "Storyline",
+                "value": "Night City is an American megacity in the Free State of North California."
+              }
+            ],
+            "itemInfo": [
+              {
+                "label": "Platforms",
+                "value": "PC (Microsoft Windows)\nPlayStation 5"
+              },
+              {
+                "label": "Game modes",
+                "value": "Single player"
+              },
+              {
+                "label": "Genres",
+                "value": "Role-playing (RPG)\nShooter"
+              }
+            ]
+          }
+        },
+        "updated_at": 1765300000,
+        "deleted_at": null,
+        "rev": 3,
+        "dirty": 1
+      }
+    ],
+    "upload": [],
+    "conflicts": [
+      {
+        "item_id": "fafe8b42-a4cd-5f79-931d-bb5bd71e2732",
+        "remote_rev": 4,
+        "remote": {
+          "id": "fafe8b42-a4cd-5f79-931d-bb5bd71e2732",
+          "rev": 4,
+          "updated_at": 1765350000,
+          "deleted_at": null,
+          "status": "finished",
+          "created_at": 1765200000,
+          "modified_at": 1765350000,
+          "detail_state": "complete",
+          "payload": {
+            "schemaVersion": 1,
+            "category": "game",
+            "apiId": "1234",
+            "game": {
+              "id": 1234,
+              "name": "Cyberpunk 2077",
+              "cover": {
+                "id": 999,
+                "url": "//images.igdb.com/igdb/image/upload/t_thumb/abc.jpg"
+              },
+              "first_release_date": 1606780800,
+              "game_type": {
+                "id": 1,
+                "type": "Main Game"
+              },
+              "game_modes": [
+                {
+                  "id": 1,
+                  "name": "Single player"
+                }
+              ],
+              "genres": [
+                {
+                  "id": 5,
+                  "name": "Role-playing (RPG)"
+                },
+                {
+                  "id": 7,
+                  "name": "Shooter"
+                }
+              ],
+              "platforms": [
+                {
+                  "id": 6,
+                  "name": "PC (Microsoft Windows)"
+                },
+                {
+                  "id": 167,
+                  "name": "PlayStation 5"
+                }
+              ],
+              "summary": "Cyberpunk 2077 is an open-world RPG set in Night City.",
+              "storyline": "Night City is an American megacity in the Free State of North California."
+            },
+            "book": null,
+            "display": {
+              "name": "Cyberpunk 2077",
+              "shortDesc": " Main Game (2020)",
+              "thumbURL": "https://images.igdb.com/igdb/image/upload/t_thumb_2x/abc.jpg",
+              "coverURL": "https://images.igdb.com/igdb/image/upload/t_cover_big_2x/abc.jpg",
+              "summary": "Cyberpunk 2077 is an open-world RPG set in Night City.",
+              "storyInfo": [
+                {
+                  "label": "Storyline",
+                  "value": "Night City is an American megacity in the Free State of North California."
+                }
+              ],
+              "itemInfo": [
+                {
+                  "label": "Platforms",
+                  "value": "PC (Microsoft Windows)\nPlayStation 5"
+                },
+                {
+                  "label": "Game modes",
+                  "value": "Single player"
+                },
+                {
+                  "label": "Genres",
+                  "value": "Role-playing (RPG)\nShooter"
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  }
+}

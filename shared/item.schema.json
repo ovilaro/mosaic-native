@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "item.schema.json",
+  "title": "Mosaic item payload",
+  "description": "The canonical JSON envelope stored in item.payload (docs/data-contract.md §1). One item, one document. Upstream API objects are stored verbatim, so `game`, `book.search`, `book.work` and `book.edition` are intentionally permissive. Tombstone uploads use the stub shape in docs/data-contract.md §5.2 (both `game` and `book` null) and are a wire format, not a stored payload; they do not validate against this schema. Additive changes do not bump schemaVersion; a breaking change bumps it and readers accept N and N-1 for one release.",
+  "type": "object",
+  "required": ["schemaVersion", "category", "apiId", "game", "book", "display"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1,
+      "description": "Envelope version. Unknown values are refused gracefully, never rendered."
+    },
+    "category": {
+      "enum": ["game", "book"],
+      "description": "Identical to the item's category column and to the Flutter enum raw value."
+    },
+    "apiId": {
+      "type": "string",
+      "description": "Upstream identity: an IGDB game id, or an Open Library work key such as /works/OL27448W. The UI never stores an empty value; an empty apiId may only come from a random UUIDv4 item (docs/data-contract.md §3)."
+    },
+    "game": {
+      "$ref": "#/$defs/nullableGame"
+    },
+    "book": {
+      "$ref": "#/$defs/nullableBook"
+    },
+    "display": {
+      "$ref": "#/$defs/display"
+    }
+  },
+  "oneOf": [
+    {
+      "description": "A game: `game` is the IGDB object, `book` is null.",
+      "properties": {
+        "category": { "const": "game" },
+        "game": { "type": "object" },
+        "book": { "type": "null" }
+      },
+      "required": ["category", "game", "book"]
+    },
+    {
+      "description": "A book: `book` carries the Open Library documents, `game` is null.",
+      "properties": {
+        "category": { "const": "book" },
+        "game": { "type": "null" },
+        "book": { "type": "object" }
+      },
+      "required": ["category", "game", "book"]
+    }
+  ],
+  "$defs": {
+    "nullableGame": {
+      "description": "The IGDB object for a game; null for a book.",
+      "oneOf": [{ "$ref": "#/$defs/game" }, { "type": "null" }]
+    },
+    "nullableBook": {
+      "description": "The Open Library documents for a book; null for a game.",
+      "oneOf": [{ "$ref": "#/$defs/book" }, { "type": "null" }]
+    },
+    "game": {
+      "type": "object",
+      "description": "The IGDB game object, stored verbatim: never renamed, pruned or normalised, so unknown future fields survive. Known members include id, name, cover.url, first_release_date (unix seconds), game_type.type, game_modes[].name, genres[].name, platforms[].name, summary, storyline and themes[].name; all of them are optional and nullable.",
+      "additionalProperties": true
+    },
+    "book": {
+      "type": "object",
+      "description": "Open Library documents. `search` is never null; `work` and `edition` arrive later and may be null individually.",
+      "required": ["search", "work", "edition"],
+      "additionalProperties": false,
+      "properties": {
+        "search": {
+          "type": "object",
+          "description": "The Open Library search document (/search.json docs[] entry), verbatim.",
+          "additionalProperties": true
+        },
+        "work": {
+          "type": ["object", "null"],
+          "description": "The /works/{id}.json document, verbatim. `description` is a string or { type, value }; `first_sentence` is always { type, value }.",
+          "additionalProperties": true
+        },
+        "edition": {
+          "type": ["object", "null"],
+          "description": "The /books/{id}.json document, verbatim. `contributions` entries are strings or { name }; `contributors` is [{ role, name }].",
+          "additionalProperties": true
+        }
+      }
+    },
+    "display": {
+      "type": "object",
+      "description": "Derived at write time and recomputed whenever the payload changes (docs/data-contract.md §1.1). The UI reads names, descriptions, covers, story sections and metadata rows from here only, never from the raw payload.",
+      "required": ["name", "shortDesc", "thumbURL", "coverURL", "summary", "storyInfo", "itemInfo"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Never null. Falls back to \"No title\" (capital N) per §1.1."
+        },
+        "shortDesc": {
+          "type": "string",
+          "description": "Never null. May be the empty string; the UI renders it as-is."
+        },
+        "thumbURL": {
+          "type": ["string", "null"],
+          "format": "uri",
+          "description": "Small cover URL, or null when there is no cover; the UI shows the bundled placeholder."
+        },
+        "coverURL": {
+          "type": ["string", "null"],
+          "format": "uri",
+          "description": "Large cover URL, or null when there is no cover."
+        },
+        "summary": {
+          "type": ["string", "null"],
+          "description": "Trimmed summary, or null when missing/empty/whitespace-only. Never the empty string and never the literal \"null\"."
+        },
+        "storyInfo": {
+          "type": "array",
+          "description": "Ordered story sections (Storyline; book excerpts, First sentence, Subjects).",
+          "items": { "$ref": "#/$defs/labeledValue" }
+        },
+        "itemInfo": {
+          "type": "array",
+          "description": "Ordered metadata rows; empty rows are omitted.",
+          "items": { "$ref": "#/$defs/labeledValue" }
+        }
+      }
+    },
+    "labeledValue": {
+      "type": "object",
+      "required": ["label", "value"],
+      "additionalProperties": false,
+      "properties": {
+        "label": { "type": "string" },
+        "value": { "type": "string" }
+      }
+    }
+  }
+}

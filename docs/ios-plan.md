@@ -713,13 +713,15 @@ This project is also the learning vehicle, so every phase ends with a one-paragr
 Deliver: `shared/schema.sql` (canonical DDL), `shared/item.schema.json` (payload envelope,
 `schemaVersion: 1`), `shared/fixtures/identity.json` (the four vectors in `data-contract.md` §3),
 `shared/fixtures/api/` (copied and anonymised from `../mosaic/test/fixtures` and
-`../mosaic/lib/services/examples`), `shared/fixtures/merge/` (one case per rule in
-`data-contract.md` §5, plus the staging and stub cases listed in §8), and `data-contract.md`
-§1.1 as the single home of display derivation.
-No Swift, no Kotlin, no server code.
+`../mosaic/lib/services/examples`, plus the object-vs-string and sparse-array variants),
+`shared/fixtures/merge/` (one case per rule in `data-contract.md` §5, plus the staging and stub
+cases listed in §8, in the vector shape documented there), `shared/scripts/verify_contract.py`
+(stdlib-only checks for the artefacts) and `data-contract.md` §1.1 as the single home of display
+derivation. No Swift, no Kotlin, no server code.
 
 Gate: fixtures are valid JSON; the four identity vectors reproduce; `shared/schema.sql` creates
-both tables on a scratch SQLite file; a stub test in each client reads the same fixture files.
+both tables on a scratch SQLite file; `python3 shared/scripts/verify_contract.py` passes; a stub
+test in each client reads the same fixture files.
 
 ### IOS0b — iOS scaffold, tooling, design system (blocking, serial)
 

@@ -1,0 +1,430 @@
+{
+  "case": "case-05-payload-fill",
+  "description": "Equal revs with a dirty local row: the local payload wins, the remote work/edition fill its nulls, and the enriched row is pushed.",
+  "orderIndependent": false,
+  "local": [
+    {
+      "id": "9194136a-e860-5740-848f-b219d9b29fca",
+      "api_id": "/works/OL893415W",
+      "category": "book",
+      "status": "notStarted",
+      "created_at": 1765000000,
+      "modified_at": 1765300000,
+      "detail_state": "complete",
+      "payload": {
+        "schemaVersion": 1,
+        "category": "book",
+        "apiId": "/works/OL893415W",
+        "game": null,
+        "book": {
+          "search": {
+            "key": "/works/OL893415W",
+            "title": "Dune",
+            "author_name": [
+              "Frank Herbert"
+            ],
+            "first_publish_year": 1965,
+            "number_of_pages_median": 412,
+            "subject": [
+              "Science fiction"
+            ]
+          },
+          "work": null,
+          "edition": null
+        },
+        "display": {
+          "name": "Dune",
+          "shortDesc": " (1965)",
+          "thumbURL": null,
+          "coverURL": null,
+          "summary": null,
+          "storyInfo": [
+            {
+              "label": "Subjects",
+              "value": "Science fiction"
+            }
+          ],
+          "itemInfo": [
+            {
+              "label": "Original title",
+              "value": "Dune"
+            },
+            {
+              "label": "First publication",
+              "value": "1965"
+            },
+            {
+              "label": "Pages",
+              "value": "412"
+            }
+          ]
+        }
+      },
+      "updated_at": 1765300000,
+      "deleted_at": null,
+      "rev": 4,
+      "dirty": 1
+    }
+  ],
+  "remote": [
+    {
+      "id": "9194136a-e860-5740-848f-b219d9b29fca",
+      "rev": 4,
+      "updated_at": 1765250000,
+      "deleted_at": null,
+      "status": "notStarted",
+      "created_at": 1765000000,
+      "modified_at": 1765250000,
+      "detail_state": "complete",
+      "payload": {
+        "schemaVersion": 1,
+        "category": "book",
+        "apiId": "/works/OL893415W",
+        "game": null,
+        "book": {
+          "search": {
+            "key": "/works/OL893415W",
+            "title": "Dune",
+            "author_name": [
+              "Frank Herbert"
+            ],
+            "first_publish_year": 1965,
+            "number_of_pages_median": 412,
+            "subject": [
+              "Science fiction"
+            ]
+          },
+          "work": {
+            "key": "/works/OL893415W",
+            "title": "Dune",
+            "description": {
+              "type": "/type/text",
+              "value": "  Set in the distant future, Dune follows young Paul Atreides.  "
+            },
+            "first_sentence": {
+              "type": "/type/text",
+              "value": "In the week before their departure to Arrakis..."
+            },
+            "excerpts": [
+              {
+                "comment": "  ",
+                "excerpt": "A beginning is the time for taking the most delicate care."
+              }
+            ]
+          },
+          "edition": {
+            "key": "/books/OL893415M",
+            "title": "Dune",
+            "publishers": [
+              "Chilton Books"
+            ],
+            "contributions": [
+              {
+                "name": "Frank Herbert"
+              }
+            ],
+            "physical_format": "Hardcover",
+            "number_of_pages": 412,
+            "isbn_10": [
+              "0801956446"
+            ],
+            "isbn_13": [
+              "9780801956447"
+            ],
+            "contributors": []
+          }
+        },
+        "display": {
+          "name": "Dune",
+          "shortDesc": " (1965)",
+          "thumbURL": null,
+          "coverURL": null,
+          "summary": "Set in the distant future, Dune follows young Paul Atreides.",
+          "storyInfo": [
+            {
+              "label": "Excerpt",
+              "value": "A beginning is the time for taking the most delicate care."
+            },
+            {
+              "label": "First sentence",
+              "value": "In the week before their departure to Arrakis..."
+            },
+            {
+              "label": "Subjects",
+              "value": "Science fiction"
+            }
+          ],
+          "itemInfo": [
+            {
+              "label": "Publishers",
+              "value": "Chilton Books"
+            },
+            {
+              "label": "Format",
+              "value": "Hardcover"
+            },
+            {
+              "label": "Contributors",
+              "value": "Frank Herbert"
+            },
+            {
+              "label": "Original title",
+              "value": "Dune"
+            },
+            {
+              "label": "First publication",
+              "value": "1965"
+            },
+            {
+              "label": "Pages",
+              "value": "412"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "resolution": null,
+  "expected": {
+    "rows": [
+      {
+        "id": "9194136a-e860-5740-848f-b219d9b29fca",
+        "api_id": "/works/OL893415W",
+        "category": "book",
+        "status": "notStarted",
+        "created_at": 1765000000,
+        "modified_at": 1765300000,
+        "detail_state": "complete",
+        "payload": {
+          "schemaVersion": 1,
+          "category": "book",
+          "apiId": "/works/OL893415W",
+          "game": null,
+          "book": {
+            "search": {
+              "key": "/works/OL893415W",
+              "title": "Dune",
+              "author_name": [
+                "Frank Herbert"
+              ],
+              "first_publish_year": 1965,
+              "number_of_pages_median": 412,
+              "subject": [
+                "Science fiction"
+              ]
+            },
+            "work": {
+              "key": "/works/OL893415W",
+              "title": "Dune",
+              "description": {
+                "type": "/type/text",
+                "value": "  Set in the distant future, Dune follows young Paul Atreides.  "
+              },
+              "first_sentence": {
+                "type": "/type/text",
+                "value": "In the week before their departure to Arrakis..."
+              },
+              "excerpts": [
+                {
+                  "comment": "  ",
+                  "excerpt": "A beginning is the time for taking the most delicate care."
+                }
+              ]
+            },
+            "edition": {
+              "key": "/books/OL893415M",
+              "title": "Dune",
+              "publishers": [
+                "Chilton Books"
+              ],
+              "contributions": [
+                {
+                  "name": "Frank Herbert"
+                }
+              ],
+              "physical_format": "Hardcover",
+              "number_of_pages": 412,
+              "isbn_10": [
+                "0801956446"
+              ],
+              "isbn_13": [
+                "9780801956447"
+              ],
+              "contributors": []
+            }
+          },
+          "display": {
+            "name": "Dune",
+            "shortDesc": " (1965)",
+            "thumbURL": null,
+            "coverURL": null,
+            "summary": "Set in the distant future, Dune follows young Paul Atreides.",
+            "storyInfo": [
+              {
+                "label": "Excerpt",
+                "value": "A beginning is the time for taking the most delicate care."
+              },
+              {
+                "label": "First sentence",
+                "value": "In the week before their departure to Arrakis..."
+              },
+              {
+                "label": "Subjects",
+                "value": "Science fiction"
+              }
+            ],
+            "itemInfo": [
+              {
+                "label": "Publishers",
+                "value": "Chilton Books"
+              },
+              {
+                "label": "Format",
+                "value": "Hardcover"
+              },
+              {
+                "label": "Contributors",
+                "value": "Frank Herbert"
+              },
+              {
+                "label": "Original title",
+                "value": "Dune"
+              },
+              {
+                "label": "First publication",
+                "value": "1965"
+              },
+              {
+                "label": "Pages",
+                "value": "412"
+              }
+            ]
+          }
+        },
+        "updated_at": 1765300000,
+        "deleted_at": null,
+        "rev": 4,
+        "dirty": 1
+      }
+    ],
+    "upload": [
+      {
+        "id": "9194136a-e860-5740-848f-b219d9b29fca",
+        "rev": 4,
+        "updated_at": 1765300000,
+        "deleted_at": null,
+        "status": "notStarted",
+        "created_at": 1765000000,
+        "modified_at": 1765300000,
+        "detail_state": "complete",
+        "payload": {
+          "schemaVersion": 1,
+          "category": "book",
+          "apiId": "/works/OL893415W",
+          "game": null,
+          "book": {
+            "search": {
+              "key": "/works/OL893415W",
+              "title": "Dune",
+              "author_name": [
+                "Frank Herbert"
+              ],
+              "first_publish_year": 1965,
+              "number_of_pages_median": 412,
+              "subject": [
+                "Science fiction"
+              ]
+            },
+            "work": {
+              "key": "/works/OL893415W",
+              "title": "Dune",
+              "description": {
+                "type": "/type/text",
+                "value": "  Set in the distant future, Dune follows young Paul Atreides.  "
+              },
+              "first_sentence": {
+                "type": "/type/text",
+                "value": "In the week before their departure to Arrakis..."
+              },
+              "excerpts": [
+                {
+                  "comment": "  ",
+                  "excerpt": "A beginning is the time for taking the most delicate care."
+                }
+              ]
+            },
+            "edition": {
+              "key": "/books/OL893415M",
+              "title": "Dune",
+              "publishers": [
+                "Chilton Books"
+              ],
+              "contributions": [
+                {
+                  "name": "Frank Herbert"
+                }
+              ],
+              "physical_format": "Hardcover",
+              "number_of_pages": 412,
+              "isbn_10": [
+                "0801956446"
+              ],
+              "isbn_13": [
+                "9780801956447"
+              ],
+              "contributors": []
+            }
+          },
+          "display": {
+            "name": "Dune",
+            "shortDesc": " (1965)",
+            "thumbURL": null,
+            "coverURL": null,
+            "summary": "Set in the distant future, Dune follows young Paul Atreides.",
+            "storyInfo": [
+              {
+                "label": "Excerpt",
+                "value": "A beginning is the time for taking the most delicate care."
+              },
+              {
+                "label": "First sentence",
+                "value": "In the week before their departure to Arrakis..."
+              },
+              {
+                "label": "Subjects",
+                "value": "Science fiction"
+              }
+            ],
+            "itemInfo": [
+              {
+                "label": "Publishers",
+                "value": "Chilton Books"
+              },
+              {
+                "label": "Format",
+                "value": "Hardcover"
+              },
+              {
+                "label": "Contributors",
+                "value": "Frank Herbert"
+              },
+              {
+                "label": "Original title",
+                "value": "Dune"
+              },
+              {
+                "label": "First publication",
+                "value": "1965"
+              },
+              {
+                "label": "Pages",
+                "value": "412"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "conflicts": []
+  }
+}
