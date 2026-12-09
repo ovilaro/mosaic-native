@@ -22,7 +22,15 @@ stored as bytes on the server, and expanded to an object in exports.
     "name": "Cyberpunk 2077",
     "shortDesc": " Main Game (2020)",
     "thumbURL":  "https://images.igdb.com/igdb/image/upload/t_thumb_2x/abc.jpg",
-    "coverURL":  "https://images.igdb.com/igdb/image/upload/t_cover_big_2x/abc.jpg"
+    "coverURL":  "https://images.igdb.com/igdb/image/upload/t_cover_big_2x/abc.jpg",
+    "summary": "Cyberpunk 2077 is an open-world action-adventure RPG…",
+    "storyInfo": [
+      { "label": "Storyline", "value": "Night City…" }
+    ],
+    "itemInfo": [
+      { "label": "Platforms", "value": "PC\nPlayStation 5\nXbox Series X|S" },
+      { "label": "Genres",    "value": "Role-playing (RPG)\nShooter" }
+    ]
   }
 }
 ```
@@ -49,7 +57,20 @@ stored as bytes on the server, and expanded to an object in exports.
     "name": "The Lord of the Rings",
     "shortDesc": " J. R. R. Tolkien, (1954)",
     "thumbURL": "https://covers.openlibrary.org/b/id/123456-S.jpg",
-    "coverURL": "https://covers.openlibrary.org/b/id/123456-L.jpg"
+    "coverURL": "https://covers.openlibrary.org/b/id/123456-L.jpg",
+    "summary": "…",
+    "storyInfo": [
+      { "label": "Opening",        "value": "Three Rings for the Elven-kings…" },
+      { "label": "First sentence", "value": "When Mr. Bilbo Baggins…" }
+    ],
+    "itemInfo": [
+      { "label": "Publishers",        "value": "George Allen & Unwin" },
+      { "label": "Format",            "value": "Hardcover" },
+      { "label": "Contributors",      "value": "J. R. R. Tolkien (Author)" },
+      { "label": "ISBN",              "value": "…" },
+      { "label": "Original title",    "value": "The Lord of the Rings" },
+      { "label": "First publication", "value": "1954" }
+    ]
   }
 }
 ```
@@ -64,12 +85,17 @@ Rules:
 - The payload is **content only**. Account identity, the sync key, pairing material and server
   metadata live outside it and must never be embedded in an item.
 - `display` is **derived and duplicated** at write time: it is the only place the UI reads names,
-  descriptions and cover URLs from, so the grid and detail screen can never disagree and no
-  screen re-walks the JSON.
+  descriptions, cover URLs, story sections and metadata rows from, so the grid and detail screen
+  can never disagree and no screen re-walks the JSON. It has exactly seven members:
+  `name`, `shortDesc`, `thumbURL`, `coverURL`, `summary`, `storyInfo`, `itemInfo`.
 - `display.name` (books): first edition's `title` + `": "` + `subtitle` when both exist, else the
   edition `title`, else the search doc's `title`, else `"No title"`.
-- `display.shortDesc`, `display.thumbURL` and `display.coverURL` follow §1.1. The strings are
-  never `null`; a missing cover is `null` and the UI shows the bundled placeholder.
+- `display.shortDesc`, `display.thumbURL`, `display.coverURL` and `display.summary` follow §1.1.
+  `name` and `shortDesc` are never `null`; a missing cover and a missing summary are `null` and
+  the UI shows the bundled placeholder / omits the section.
+- The capitalised fallbacks in §1.1 (`"No title"`, `" (No release date)"`, …) are a deliberate
+  deviation from the Flutter copy (which used `"no title"` and sometimes an empty string); they
+  are contract, not a porting bug.
 
 ### 1.1 Display derivation
 
@@ -103,7 +129,14 @@ A **work OLID is not a cover id**: never build `/b/olid/{workOLID}`. Never appen
   `publish_date[0]` when editions exist, else the search doc's `first_publish_year`; missing →
   `" (No publication date)"`. Never force-unwrap.
 
-**`storyInfo`** — ordered list, never a map:
+**`summary`**
+
+- Games: `game.summary` verbatim.
+- Books: the work's `description`, unwrapped when the API returns `{ "type", "value" }` instead
+  of a string; outer whitespace trimmed.
+- Missing, empty, or whitespace-only → `null` (never `""`, never the literal `"null"`).
+
+**`storyInfo`** — ordered list of `{ "label", "value" }` objects, never a map:
 
 1. Games: `"Storyline"` from `game.storyline`.
 2. Books: work excerpts in order; skip `excerpt` that is nil or whitespace-only. Label is the
@@ -111,7 +144,7 @@ A **work OLID is not a cover id**: never build `/b/olid/{workOLID}`. Never appen
 3. Books: `"First sentence"` from `first_sentence.value` (an object, not a string).
 4. Books: `"Subjects"` from the search doc's `subject`, comma-joined.
 
-**`itemInfo`** — ordered list; only non-empty rows:
+**`itemInfo`** — ordered list of `{ "label", "value" }` objects; only non-empty rows:
 
 - Games: `Platforms`, `Game modes`, `Genres`, `Themes` (values newline-joined).
 - Edition: `Publishers` (comma-joined); one row per `contributors` entry (`role` → `name`);
@@ -162,7 +195,9 @@ be able to upsert without a reconciliation queue. Consequences:
 
 - `(category, apiId)` is unique among live rows; deterministic ids make that redundant but keep
   the index as a safety net.
-- Re-adding a deleted item resurrects its row (same id) — it must not create a second row.
+- Re-adding a deleted item resurrects its row (same id) — it must not create a second row. Under
+  sync, the re-add is a pending local change on a deleted row, so it meets the remote tombstone
+  as a conflict (§5.1) rather than silently winning or losing.
 - An item with an empty `apiId` may use a random UUIDv4; the UI never creates one, and a test
   asserts that every persisted item has a non-empty `apiId`.
 
@@ -182,57 +217,146 @@ CREATE TABLE item (
     modified_at   REAL NOT NULL,
     detail_state  TEXT NOT NULL,              -- 'complete' | 'pending' | 'failed'
     payload       TEXT NOT NULL,              -- JSON envelope, §1
-    updated_at    REAL NOT NULL,              -- last local write (sync metadata)
-    deleted_at    REAL                        -- tombstone (NULL = alive)
+    updated_at    REAL NOT NULL,              -- last local write
+    deleted_at    REAL,                       -- tombstone (NULL = alive)
+    rev           INTEGER NOT NULL DEFAULT 0, -- last server rev seen for this row; 0 = never synced
+    dirty         INTEGER NOT NULL DEFAULT 0  -- 1 = local changes not yet pushed
 );
 
 CREATE UNIQUE INDEX item_api_unique ON item(category, api_id)
     WHERE deleted_at IS NULL AND api_id <> '';
 CREATE INDEX item_bucket ON item(status, deleted_at, modified_at);
 CREATE INDEX item_sync   ON item(updated_at);
+
+-- Staged remote versions of items the user must decide about (§5.1). Sparse: usually empty.
+CREATE TABLE sync_conflict (
+    item_id      TEXT PRIMARY KEY NOT NULL,  -- references item(id)
+    remote       TEXT NOT NULL,              -- decrypted remote row (clear fields + payload, §1)
+    remote_rev   INTEGER NOT NULL,
+    detected_at  REAL NOT NULL               -- unix seconds
+);
 ```
 
-Android mapping: `TEXT` → `String`, `REAL` → `Double`, no booleans (they break parity), `payload`
-as `String` (never a `TypeConverter` object). Reads always filter `deleted_at IS NULL`; writes
-always set `updated_at = now`.
+Android mapping: `TEXT` → `String`, `REAL` → `Double`, `INTEGER` → `Long`/`Int` (Room uses
+`rev: Long` and `dirty: Int`; no booleans — they break parity), `payload` as `String` (never a
+`TypeConverter` object). Reads always filter `deleted_at IS NULL`. Every content write — add,
+status change, refresh date, delete, import, detail arrival — sets `updated_at = now()` **and**
+marks the row `dirty = 1`; pull-applied rows and merge outcomes set `dirty = 0`; a confirmed push
+stamps the pushed rows with the rev from the response and clears their `dirty`. `sync_conflict`
+is sync state and is never exported (§6).
+Account-level sync state — the account id, the last synced `rev` (used as `since` and `baseRev`)
+and the last sync time — belongs to the sync layer's device settings, never to `item`, and is
+never exported.
 
 ---
 
 ## 5. Merge algorithm
 
-Inputs: local rows, remote rows for the same `sync_id`, and the remote `rev` per row. Output: the
-merged row set and the payload to upload.
+Inputs: local rows (with `rev` and `dirty`), remote rows for the same `id`, and the remote `rev`
+per row. Output: the merged row set, the payload to upload, and the conflict queue.
+
+A row is a **conflict** when it is dirty locally (`dirty = 1`) **and** the remote row is newer
+(`remote.rev > local.rev`, i.e. it changed since this device last synced). Conflicts are never
+resolved automatically: the remote copy is staged in `sync_conflict` and waits for the user
+(§5.1). Everything else is deterministic:
 
 ```
 for each id in union(local, remote):
-    if only local   → keep (upload)
-    if only remote  → insert (download)
+    if only local          → keep, mark dirty, upload
+    if only remote         → insert (download), rev = remote.rev, dirty = 0
     if both:
-        winner = row with the higher `rev`, where local unsynced rows use rev = 0
-        if remote.deleted_at != nil and remote.rev >= local.rev → tombstone wins
-        elif local.deleted_at != nil and local.rev >= remote.rev → keep tombstone
-        else                                   → winner's status/dates
-        payload = fillMissing(winner.payload, other.payload)   # never lose work/edition data
-        created_at = min(local.created_at, remote.created_at)
-        modified_at = max(local.modified_at, remote.modified_at)
-        recompute display from payload
+        if local.dirty and remote.rev > local.rev:
+            stage remote in sync_conflict; keep the local row as it is
+            and exclude it from this upload                          # user decides (§5.1)
+        else:
+            # equal revs: a dirty local row wins (its push gets the next rev); two clean
+            # rows at the same rev are already identical
+            winner = (remote.rev > local.rev) ? remote : local
+            if remote.deleted_at != nil and remote.rev >= local.rev → tombstone wins
+            elif local.deleted_at != nil and local.rev >= remote.rev → keep tombstone
+            else                                   → winner's status/dates
+            if winner is live: payload = fillMissing(winner.payload, other.payload)  # never lose work
+            created_at = min(local.created_at, remote.created_at)
+            modified_at = max(local.modified_at, remote.modified_at)
+            rev = max(local.rev, remote.rev); dirty = 0
+            recompute display from payload when live
 ```
 
 Rules:
 
-1. **Server `rev` is the only conflict authority.** It is assigned by the server per `sync_id`
-   and increases monotonically. Device clocks are never compared; `modified_at` exists for the
-   user-facing sort order only.
-2. **Tombstones win over older edits**, and are kept indefinitely until the sync service garbage
-   collects them. A *strictly newer* local edit resurrects the item — this is deliberate and
-   must be tested on both platforms.
-3. **Payloads merge by filling nulls**: if one side has `book.work`/`book.edition` and the other
+1. **Server `rev` is the only automatic conflict authority.** It is assigned by the server per
+   `id` and increases monotonically. Device clocks are never compared; `modified_at` exists for
+   the user-facing sort order and for the dates shown in the conflict picker only.
+2. **A dirty row meeting a newer remote row queues for a user decision** — including a remote
+   tombstone, and including a re-add of a deleted item. It is neither merged nor dropped: the
+   remote copy is staged, the local row keeps its changes, the row is excluded from the upload,
+   and an unattended sync leaves it queued. *Keep local* leaves the row dirty so its next push
+   wins; *keep remote* adopts the staged copy and clears `dirty`. This is the only path by which
+   a local edit resurrects a deleted item, and the only exception to "the last writer wins".
+3. **Tombstones win over clean local rows.** A device with no pending change adopts a remote
+   deletion immediately; tombstones are kept until the sync service garbage-collects them. A
+   deleted row uploads a **stub payload** (§5.2), never the full document. Tombstones are rows,
+   but they consume neither quota: both the item and the byte quota count live rows only
+   (`sync-service.md` §6–§7). The Settings danger zone ("Delete all items") is this rule applied
+   to every live row — each gets `deleted_at = now`, `dirty = 1` — so with sync on it propagates
+   to every device, and it is refused while conflict decisions are pending.
+4. **Payloads merge by filling nulls**: if one side has `book.work`/`book.edition` and the other
    does not, the richer payload wins for those subtrees; conflicting non-null values follow the
    rev rule.
-4. **Deterministic convergence**: given the same inputs in any order, both devices must produce
-   byte-identical rows. This is what the merge fixtures test.
-5. **No field-level merge.** Two devices editing different fields of the same item: one document
-   wins. Accepted for a personal collection; documented in the ADR.
+5. **Deterministic convergence**: given the same inputs in any order, both devices must produce
+   byte-identical rows — and the same staged conflict. This is what the merge fixtures test.
+6. **No field-level merge.** Two devices editing different fields of the same item still collide;
+   the user picks one document in the conflict screen. Accepted for a personal collection;
+   documented in the ADR.
+
+### 5.1 The conflict picker
+
+Both clients implement the same state machine; the data layer is proven by fixtures, the screen by
+the phase tests.
+
+- A conflict shows the item name and two dated options: **"This device — modified <date>"** and
+  **"Other device — modified <date>"**; a delete conflict reads **"Deleted on other device —
+  <date>"**. The dates are `modified_at` rendered for the user; they are never compared — `rev`
+  already decided that a conflict exists.
+- **Keep local**: clear the staged row and leave `dirty = 1`; the client pushes immediately and
+  the new `rev` wins everywhere. If the push cannot complete (offline), the next sync re-detects
+  the conflict — a decision is final only once it reaches the server.
+- **Keep remote**: replace the local row with the staged copy (`rev = remote.rev`, `dirty = 0`,
+  `deleted_at` as staged) and delete the staged row. An adopted tombstone keeps the local payload;
+  the stub is a wire format only.
+- Several conflicts queue at once: per-item choice plus **keep all local** / **keep all remote**.
+- While a conflict is pending: the collection shows a banner and the affected card a badge, the
+  sync settings screen lists the queue, and **key rotation and "Delete all items" are refused**
+  ("resolve N conflicts first") so neither can silently push this device's versions.
+- Unattended sync triggers (launch, foreground, debounced after a write, background work
+  schedulers) never resolve a conflict; they only stage it. Only an explicit user choice opens
+  the picker.
+- Disconnecting from sync or deleting the account discards the queue: staged rows only ever matter
+  to the account, and re-pairing re-detects any real conflict on the next pull.
+- Joining or creating a **different** account — compare the stored account id — also resets every
+  row to `rev = 0, dirty = 1`: those rows have never been synced to this account, so they upload
+  as only-local rows, and any overlap with the account's existing items queues as ordinary
+  conflicts (use "keep all"). Re-pairing the **same** account keeps `rev`/`dirty` untouched.
+- Two devices adding the **same** item offline share the deterministic id and can differ only in
+  the `created_at`/`modified_at` clocks, so they meet as a conflict (rule 2) — expected; "keep
+  all" resolves a batch.
+
+### 5.2 Tombstone uploads (stub payload)
+
+A deleted item is uploaded as a **stub**, so tombstones cost a row and a few bytes, never a
+document:
+
+```json
+{ "schemaVersion": 1, "category": "<same>", "apiId": "<same>",
+  "game": null, "book": null,
+  "display": { "name": "<last known name>", "shortDesc": "", "thumbURL": null,
+               "coverURL": null, "summary": null, "storyInfo": [], "itemInfo": [] } }
+```
+
+The stub's **shape** is identical on both clients; `display.name` is whatever that device last
+knew, so identical inputs produce byte-identical stubs (rule 5) and different payloads do not.
+The local row keeps its real payload (resurrection stays useful); a winning or adopted tombstone
+never copies the stub into a live document, and `fillMissing` applies to live rows only.
 
 Worked cases live in `shared/fixtures/merge/` as `{input, expected}` pairs, one per rule above.
 
@@ -263,6 +387,8 @@ A single JSON file, human-readable, used for backup and platform migration:
 
 - Import is **additive**: existing ids are skipped, not overwritten; unknown `schemaVersion`
   refuses with a clear message; malformed items are skipped and counted.
+- Sync metadata is excluded: `rev`, `dirty` and the conflict queue are device state, not content.
+  Imported items enter with `rev = 0, dirty = 1` so they upload on the next sync.
 - Deleted items are exported (tombstones matter for a later merge) but the UI reports
   "N items (M deleted)".
 - The export **never contains the sync key** and cannot be used to join an existing account. It
@@ -298,12 +424,14 @@ shared/fixtures/
 │   ├── ol-work.json
 │   └── ol-edition.json
 └── merge/
-    ├── case-01-add-both-sides.json
-    ├── case-02-status-conflict.json
-    ├── case-03-delete-vs-edit.json
-    ├── case-04-resurrect.json
+    ├── case-01-add-both-sides.json           # different ids added on each side → union, both upload
+    ├── case-02-status-conflict.json          # dirty vs newer remote → staged, not merged
+    ├── case-03-delete-vs-edit.json           # local edit, remote tombstone → staged
+    ├── case-04-resurrect.json                # keep-local resolution of a delete conflict
     ├── case-05-payload-fill.json
-    └── case-06-deterministic-order.json
+    ├── case-06-deterministic-order.json
+    ├── case-07-clean-vs-remote-change.json   # no pending change → remote applies, no picker
+    └── case-08-tombstone-stub.json           # a deleted row uploads the §5.2 stub
 ```
 
 Every client test suite loads these files, not hand-written copies. That is what prevents the
@@ -316,10 +444,15 @@ iOS and Android merges from diverging silently.
 A client is contract-compliant when:
 
 - [ ] it produces the UUIDv5 ids in §3 and passes `identity.json`;
-- [ ] it persists the exact columns of §4 and filters tombstones on every read;
+- [ ] it persists the exact tables and columns of §4 (`item` and `sync_conflict`) and filters
+      tombstones on every read;
 - [ ] it stores API objects verbatim and derives `display` at write time;
 - [ ] it passes every `merge/*.json` vector, in both directions;
+- [ ] it stages a conflict instead of merging it (dirty local vs newer remote) and resolves it
+      only by an explicit user choice (`§5.1`);
+- [ ] it uploads the §5.2 stub for tombstones;
+- [ ] it resets `rev`/`dirty` on every row when joining a different account (§5.1);
 - [ ] its export round-trips through import without data loss;
-- [ ] it never trusts a device clock for conflict resolution;
+- [ ] it never uses a device clock to decide a conflict (dates are display only);
 - [ ] it treats `deleted_at` as a tombstone, never a hard delete, until a GC exists;
 - [ ] it handles an unknown `schemaVersion` without crashing.

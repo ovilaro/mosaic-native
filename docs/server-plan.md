@@ -214,12 +214,13 @@ Local Docker is optional and may be skipped.
 
 ### SER3 — State and CAS (1 day)
 
-**Deliver:** `GET /v1/state?since=` (ordered by `rev`), `PUT /v1/state` with `baseRev`, `409`
-payload, per-row upsert, `rev` allocation via `SELECT … FOR UPDATE`, validation (`enc == "gcm1"`,
-nonce = 12 bytes, ciphertext ≤ 256 KB, `id` a UUID, no duplicate ids in one request).
+**Deliver:** `GET /v1/state?since=` → `{ rev, items }` (ordered by `rev`), `PUT /v1/state` with
+`baseRev`, `409` payload, per-row upsert, `rev` allocation via `SELECT … FOR UPDATE`, validation
+(`enc == "gcm1"`, nonce = 12 bytes, ciphertext ≤ 256 KB, `id` a UUID, no duplicate ids in one
+request, non-empty `items`).
 
 **Tests:** 300-item round-trip; stale `baseRev` → `409` with current rows; concurrent PUTs → one
-`200`, one `409`; lower `rev` cannot overwrite; `since` filters correctly; `deletedAt` round-trips.
+`200`, one `409`; empty `items` → `400`; `since` filters correctly; `deletedAt` round-trips.
 
 **Accept:** the k6-lite curl script in `deploy/k6/sync.js` comment header replays by hand.
 
@@ -240,8 +241,8 @@ for `CF-Connecting-IP`.
 bump `rev`, store `newKeyHash`. 6 MB body cap on this route only.
 
 **Tests:** old key `401` afterwards; new key decrypts every row (assert with a known test key);
-item ids preserved; tombstones preserved; a partial body is rejected (`400`) rather than wiping
-rows.
+item ids and per-row revs preserved; tombstones preserved; a partial body is rejected (`400`)
+rather than wiping rows.
 
 **Accept:** rotate a 300-item account, then `GET /v1/state` with the new key returns 300 rows.
 
@@ -263,7 +264,7 @@ secret.
 gc into the nightly job. Deleting expired mailboxes (1 h past TTL) and idle accounts
 (`last_seen_at < now() - MOSAIC_GC_DAYS`), logging counts and ids truncated to 8 chars.
 
-**Tests:** fixture accounts aged 11 / 12 / 13 months; only the two older are removed; mailboxes
+**Tests:** fixture accounts aged 350 / 365 / 380 days; only the two older are removed; mailboxes
 past TTL removed; CLI exits non-zero on unknown id.
 
 **Accept:** `pnpm admin gc` twice → the second run reports 0 deletions (idempotent).
@@ -272,7 +273,7 @@ past TTL removed; CLI exits non-zero on unknown id.
 
 **Deliver:** pino with request ids and redaction, `/metrics` on localhost only, Prometheus scrape
 config, Grafana dashboard JSON (RED + quotas + backup age), alert rules (5xx, p95, disk, backup
-age, readyz), `/v1/healthz` vs `/readyz` separation.
+age, readyz), `/healthz` vs `/readyz` separation.
 
 **Tests:** counters increment per route/status; metrics endpoint refuses external binding in prod
 config.

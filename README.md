@@ -89,6 +89,8 @@ mosaic-native/
   so before you create an account.
 - No device list. Revocation is rotating the key, and the UI says that instead of pretending
   otherwise.
+- Conflicts are never guessed. When two devices change the same item, you pick which version to
+  keep, with the dates of both.
 - Server data is deleted after 12 months of inactivity, with an in-app warning first.
 - No analytics, no tracking, no third-party SDKs in the clients.
 

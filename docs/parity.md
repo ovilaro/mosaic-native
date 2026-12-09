@@ -67,7 +67,7 @@ These are how the rows above are verified on iOS; they do not change the require
 - **Edge-to-edge** — mandatory at target 35+; handle `WindowInsets` or the grid slides under the
   system bars (row 25).
 - **Predictive back** — `enableOnBackInvokedCallback` plus NavHost support; verify detail, search
-  and the filter sheet (row 24).
+  and the filter sheet.
 - **Clipboard** — "copy sync key" warns that other apps may read the clipboard on older Android.
 - **Font** — Inter bundled in `res/font`; no runtime download (row 26).
 - **Lazy rows** — `LazyColumn`/`LazyVerticalStaggeredGrid`, never a `Column` inside a scroll

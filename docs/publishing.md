@@ -44,6 +44,9 @@ gitleaks detect --log-opts='--all' --verbose # history
 trufflehog git file://. --only-verified
 ```
 
+Loopback addresses (`127.0.0.1`, `0.0.0.0`) and the Android emulator alias `10.0.2.2` are the
+expected hits in step 3 — anything else is a finding.
+
 If a secret was **ever committed**, deleting the file is not enough: rotate the credential first,
 then rewrite history (`git filter-repo`) before publishing. Rotation comes first because the old
 value is already compromised.

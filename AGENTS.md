@@ -142,7 +142,9 @@ Never commit it, never quote it in `docs/`, code, tests or commit messages.
 
 **Cross-cutting**
 
-- Conflict resolution uses **server `rev`**, never device clocks.
+- Conflict resolution uses **server `rev`**, never device clocks: a dirty local row meeting a
+  newer remote row queues for a user decision (`docs/data-contract.md` §5.1); nothing is
+  auto-resolved.
 - `updated_at` is sync metadata; `modified_at` is user-facing.
 - Every write that changes content also updates `updated_at` and recomputes the `display` snapshot.
 - Deterministic ids: `UUIDv5(namespace, "<category>:<apiId>")` (`data-contract.md` §3).
@@ -158,6 +160,8 @@ Never commit it, never quote it in `docs/`, code, tests or commit messages.
 
 ## 8. Known traps
 
+- A conflict is a queue, not a merge: a dirty row meeting a newer remote row goes to the user
+  (`docs/data-contract.md` §5.1). Auto-merging it is a bug.
 - The 27 Flutter defects that must not be reintroduced: `docs/parity.md` (canonical for both
   clients; each row names the phase that must test it).
 - JSON shapes that break naive parsers (object-or-string, mixed arrays, absent arrays):

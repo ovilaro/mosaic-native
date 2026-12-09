@@ -61,7 +61,8 @@ changes because the grid is one leaf view (`CollectionGridView`).
 | Sync / account model | **optional anonymous account** (no email/password): account UUID + sync key, encrypted client-side; the app works fully offline without it | `docs/sync-service.md` §4, §5.5 |
 | Pairing | QR blind mailbox (secret only in the QR), plus paste-code and reveal-key fallbacks | `docs/sync-service.md` §3.3 |
 | Revocation | **no device list**; rotate the sync key (other devices re-pair) | `docs/sync-service.md` §3.2 |
-| Retention | server copy deleted after **12 months idle**, warned at 11 months and at creation | `docs/sync-service.md` §4 |
+| Conflicts | dirty local vs newer remote → queued for a user decision, with both dates shown; automatic cases by server `rev` | `data-contract.md` §5.1 |
+| Retention | server copy deleted after **12 months idle**, warned 30 days before and at creation | `docs/sync-service.md` §4 |
 | Export | data only — **never** the sync key | §9.7 |
 | Distribution | public App Store (Android later); privacy manifest, deletion paths, AGPL publication | `docs/architecture.md` |
 | Production host class | 2 vCPU, 4–8 GB RAM, SSD — an economical VPS, chosen at SER8–SER9 | k6 + Prometheus budgets |
@@ -91,9 +92,10 @@ changes because the grid is one leaf view (`CollectionGridView`).
 - Search across IGDB (games) and Open Library (books), add/remove results into the current status.
 - Item detail: cover, short description, status change, "refresh date" action, summary,
   story/excerpt sections, metadata table, share, delete.
-- Settings: theme (White / Black / System), About/attribution, export & import collection.
-- Optional sync (IOS10): create an anonymous account, pair devices by QR, rotate the key, delete
-  the server copy. The app is fully usable without ever touching it.
+- Settings: theme (White / Black / System), About/attribution, export & import collection,
+  danger zone (delete all — tombstones every live item, propagating to synced devices).
+- Optional sync (IOS10): create an anonymous account, pair devices by QR, rotate the key, resolve
+  conflicting versions, delete the server copy. The app is fully usable without ever touching it.
 - Offline-first local collection; network only for search/detail/images.
 - Dark/light themes matching the existing palette.
 - All fixes listed in [`parity.md`](parity.md) (the Flutter backlog must not be re-introduced).
@@ -138,7 +140,6 @@ mosaic-native/
 │   ├── openapi.yaml                 # sync API contract (generated at SER1, linted in CI)
 │   ├── item.schema.json             # JSON Schema for the payload envelope (schemaVersion 1)
 │   ├── schema.sql                   # DDL text, used verbatim by GRDB and (later) Room
-│   ├── merge-spec.md                # merge algorithm + worked examples
 │   └── fixtures/                    # API payloads + merge vectors for both test suites
 ├── ios/
 │   ├── project.yml                  # XcodeGen spec — source of truth for the Xcode project
@@ -194,7 +195,8 @@ and gitignored. Install with `brew install xcodegen` (see §4.3).
 - Build phase (pre-compile) running `ios/scripts/generate-secrets.sh`.
 - `Info.plist` keys: `CFBundleDisplayName = Mosaic`, `UILaunchScreen = {}`,
   `ITSAppUsesNonExemptEncryption = NO`, supported orientations portrait + landscape (not
-  upside-down), no ATS exception needed (all origins are HTTPS).
+  upside-down), no ATS exception in release (all origins are HTTPS); debug builds carry a
+  localhost-scoped `NSAllowsLocalNetworking` (§5.5).
 - `SWIFT_TREAT_WARNINGS_AS_ERRORS = YES` for the app target.
 - Simulator builds: `CODE_SIGNING_ALLOWED=NO`; device builds use the user's team (leave
   `DEVELOPMENT_TEAM` unset in the file, set it in Xcode if a device build is needed).
@@ -256,7 +258,7 @@ Rules:
 | `assets/placeholders/thumb_placeholder.png` | `Assets.xcassets` | search row fallback |
 | `assets/app_icon/mosaic_icon.png` | `AppIcon` (1024×1024) | app icon |
 | `../../mosaic/docs/screenshots/*.jpg` | `docs/screenshots/` (reference only) | visual reference |
-| Inter (OFL) 400/500/600/700 | `Resources/Fonts/` + `UIAppFonts` | replaces runtime `google_fonts` download |
+| Inter (OFL) 400/500/600/700 — official Inter release (not in `../mosaic`; it fetched fonts at runtime) | `Resources/Fonts/` + `UIAppFonts` | replaces runtime `google_fonts` download |
 
 ---
 
@@ -297,8 +299,12 @@ Rules:
   `payload`/`status`/`modified_at`) instead of inserting a second row.
 - **Delete is a soft delete** (`deleted_at = now`). Every read filters `deleted_at IS NULL`.
   Tombstones are never purged locally; only the sync service garbage-collects account data.
-- **Every write sets `updated_at = now()`**; it is the sync metadata, distinct from the
-  user-facing `modified_at`.
+- **No silent merges.** A dirty row meeting a newer remote row is staged for a decision
+  (`data-contract.md` §5.1); the store never applies a conflicting remote version on its own.
+  Staging is a store write like any other — the sync layer never writes the database directly.
+- **Every content write sets `updated_at = now()` and marks the row `dirty = 1`**
+  (`data-contract.md` §4); `updated_at` is sync metadata, distinct from the user-facing
+  `modified_at`.
 - `payload` is the sync unit (see §5.5); the UI never reads it directly, only the decoded `Item`
   and its precomputed display snapshot.
 
@@ -338,28 +344,33 @@ ItemRepository (local SQLite, only writer)
 
 - **Account creation is explicit**, from a dedicated screen with the consent copy in
   `docs/sync-service.md` §4.1 (encrypted on device, anonymous, 12-month retention with warning,
-  no recovery, delete anytime). No account is created implicitly by adding an item.
+  no recovery, delete anytime). No account is created implicitly by adding an item. Joining or
+  creating a **different** account resets every row to `rev = 0, dirty = 1` (`data-contract.md`
+  §5.1).
 - **Pairing** uses the blind-mailbox flow (§3.3): the pairing secret `S` exists only inside the
-  QR (`mosaic://pair?v=1&id=<sha256(S)>&s=<server>`); the server relays a sealed box it cannot
-  open. Fallbacks ship in v1: copy/paste the pairing text, reveal the sync key behind a
-  confirmation, and export/import.
+  QR (`mosaic://pair?v=1&id=<pairId>&k=<base64url(S)>&s=<server>`); the server relays a sealed
+  box it cannot open. Fallbacks ship in v1: copy/paste the pairing text, reveal the sync key
+  behind a confirmation, and export/import.
 - Key storage: Keychain, `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`. Never in
   UserDefaults, never in logs, never in an export.
 - Triggers: on launch after bootstrap, on `scenePhase == .active`, and debounced ~2 s after a
   mutation. `BGAppRefreshTask` later; never required for correctness.
 - Payloads are encrypted before upload (AES-GCM + HKDF, §3.1 of the service spec); the server
   stores opaque blobs.
-- Conflicts are silent (server-rev LWW). Failures are surfaced once, calmly:
-  "Couldn't sync. Your changes are saved on this device."
+- Conflicts queue for a decision (`data-contract.md` §5.1): a dirty item that changed on the other
+  device is never merged or dropped — the remote copy is staged, the collection shows a banner,
+  and Settings → Sync shows "N items need your decision" with the dates of both versions.
+  Unattended syncs leave it queued; "Sync now" opens the picker. Failures are surfaced once,
+  calmly: "Couldn't sync. Your changes are saved on this device."
 - **Debug builds** default the sync server URL to `http://127.0.0.1:8080`, reached through an
   SSH tunnel to the dev host. That needs an ATS exception scoped to localhost
   (`NSAllowsLocalNetworking`); release builds carry no exception and accept HTTPS only.
 - Settings → Sync, when connected: copyable **account ID**, last sync, "Sync now",
   "Add a device" (QR), "Disconnect from sync" (removes the key, keeps items), "Rotate sync key"
-  (the only real revocation — other devices must re-pair), "Delete account and server data".
-  There is no device list.
+  (the only real revocation — other devices must re-pair; refused while a conflict is pending),
+  "Delete account and server data". There is no device list.
 - When disconnected or never connected: a single "Sync is optional" row that opens the creation
-  screen. The 11-month retention warning appears here and as a collection banner.
+  screen. The 30-day retention warning appears here and as a collection banner.
 
 ---
 
@@ -377,6 +388,8 @@ ItemRepository (local SQLite, only writer)
 | `Store/AppDatabase.swift` | GRDB `DatabasePool`, `DatabaseMigrator`, queries |
 | `Store/ItemRepository.swift` | protocol + GRDB implementation (the only writer) |
 | `Store/Observation.swift` | `ValueObservation` → `AsyncStream<[Item]>` per bucket |
+| `Sync/SyncProvider.swift` | protocol + `NoopSync` (what v1 runs) |
+| `Sync/MosaicSync.swift` | account, pairing, encryption, CAS retries, conflict staging (`data-contract.md` §5.1) |
 | `Settings/SettingsStore.swift` | theme, sort order, filters, recent searches (UserDefaults) |
 | `Networking/HTTPClient.swift` | URLSession wrapper, 10 s timeout, typed `APIError`, logging |
 | `Networking/RateLimiter.swift` | actor that **waits** (never drops) |
@@ -417,7 +430,7 @@ ItemRepository (local SQLite, only writer)
 
 ### 7.2 Display derivation
 
-The canonical rules — cover URL precedence, `shortDesc`, and the ordered `storyInfo` /
+The canonical rules — cover URL precedence, `shortDesc`, `summary`, and the ordered `storyInfo` /
 `itemInfo` lists — live in [`data-contract.md`](data-contract.md) §1.1. iOS notes:
 
 - Compute once when the payload is written (detail arrival, import, merge); never in a view.
@@ -525,7 +538,8 @@ Use the system glass APIs (iOS 26) rather than re-implementing blur:
 - Empty bucket: `ContentUnavailableView("Nothing here yet", systemImage: "square.stack.3d.up")`
   with an Add button. Filtered-to-zero: different copy plus "Clear filters".
 - Bottom content inset clears the floating tab bar (measure, don't hardcode 88 pt).
-- The 11-month "server copy will be deleted" banner (if sync is connected) sits above the grid.
+- Banners above the grid: the 30-day "server copy will be deleted" warning (if sync is connected)
+  and, when conflicts are pending, "N items need your decision", which opens the decision screen.
 
 ### 9.5 Search
 
@@ -560,13 +574,16 @@ Sections, in this order:
      and two buttons: **Create anonymous account**, **I have a sync key**.
    - *Connected:* copyable account ID, last sync time, "Sync now", "Add a device",
      "Disconnect from sync" (removes the key, keeps items), "Rotate sync key" (the only real
-     revocation), "Delete account and server data".
+     revocation; unavailable while a conflict is pending), "Delete account and server data".
+   - *Pending conflicts:* "N items need your decision" opens the conflict screen (§5.1).
    - The 12-month retention sentence lives here permanently, and the 30-day warning appears when
-     the account is 11 months idle.
+     fewer than 30 days of inactivity remain.
 3. **About** — version, "Powered by IGDB" (required by IGDB's terms), Open Library attribution,
    AGPL-3.0, privacy policy link.
 4. **Data** — Export collection (JSON, data only, never the key), Import via `.fileImporter`.
-5. **Danger zone** — Delete all items on this device (separate from deleting the account).
+5. **Danger zone** — Delete all items: tombstones every live item on this device — and on every
+   synced device. The confirmation names both scopes and warns it cannot be undone; refused while
+   conflict decisions are pending. Separate from deleting the account.
 
 Dedicated screens (not a toggle):
 
@@ -576,6 +593,9 @@ Dedicated screens (not a toggle):
 - **Add a device (primary)** — QR, 120 s countdown, "make sure nobody can see this screen",
   "Copy pairing code", "Reveal sync key" behind a confirmation that names the clipboard risk.
 - **Join (secondary)** — Scan QR (in-app scanner), Paste pairing code, Enter sync key.
+- **Resolve conflict** — one conflict per page: item name, "This device — modified <date>" vs
+  "Other device — modified <date>" (or "Deleted on other device"), Keep local / Keep remote, with
+  "keep all" when several queue.
 
 ### 9.8 Deliberate deviations from the Flutter UI
 
@@ -614,7 +634,8 @@ Fast lane (`swift test --package-path ios/Packages/MosaicCore`, no simulator):
 5. **Payload round-trip** — encode → decode → equal; unknown fields preserved; version bump
    rejects future versions gracefully.
 6. **Store** — insert/update/soft-delete/resurrect, unique constraint on `(category, apiId)`,
-   `allItems` excludes tombstones, sort permutations, category filter, bulk added-set.
+   `allItems` excludes tombstones, sort permutations, category filter, bulk added-set,
+   `deleteAll` tombstones every live row (danger zone).
 7. **Migrations** — v1 creates the schema on a temp file; reopening is idempotent.
 8. **Query escaping** — `"`, `\`, newline stripped, empty result.
 9. **Rate limiter** — injected clock: second call waits (never drops); N calls respect the
@@ -634,14 +655,16 @@ Sync layer (IOS10, against the local server in compose):
      code, revealed key.
 13c. 401 handling: deleted account and rotated key both drop the key and inform the user without
      crashing; queued local changes remain.
+13d. Conflicts: same item dirty on both devices → staged, never merged; keep-local wins on the next
+     push; keep-remote adopts the staged row; rotation is refused while a decision is pending.
 
 UI layer (`xcodebuild test`, simulator):
 
-13. `MosaicTests`: view-model state machines (empty → loading → results/error, retry, paging
+14. `MosaicTests`: view-model state machines (empty → loading → results/error, retry, paging
     append, added-set toggling) with a fake repository.
-14. `MosaicUITests`: one smoke test — launch, switch all 4 tabs, open Settings, toggle theme,
+15. `MosaicUITests`: one smoke test — launch, switch all 4 tabs, open Settings, toggle theme,
     relaunch with `-uiTestSeed` and confirm one seeded card opens the detail screen.
-15. Opt-in exit test `LiveAPITests` (`MOSAIC_LIVE_API=1`): auth + one IGDB search + one OL
+16. Opt-in exit test `LiveAPITests` (`MOSAIC_LIVE_API=1`): auth + one IGDB search + one OL
     search + work + edition, asserting non-empty results. Replaces `hurl/`; never runs by
     default.
 
@@ -682,7 +705,7 @@ This project is also the learning vehicle, so every phase ends with a one-paragr
 | IOS6 | debounce, task cancellation, pagination | two out-of-order stubs; assert the newer query wins |
 | IOS7 | Transferable, file sharing, state machines | share without a cover and with a 404 image |
 | IOS8 | Keychain, crypto, UX for destructive actions | rotate the key and prove old ciphertext is unreadable |
-| IOS10 | sync protocol, CAS retries, conflict reasoning | force a 409 with two simulators and trace the merge |
+| IOS10 | sync protocol, CAS retries, conflict reasoning | force a 409 with two simulators, then a real conflict, and trace the queue |
 | IOS11 | observability, SLOs, backup/restore | restore a dump into a clean container and diff item counts |
 
 ### IOS0a — Contract artifacts (blocking for both clients, orchestrator)
@@ -691,11 +714,12 @@ Deliver: `shared/schema.sql` (canonical DDL), `shared/item.schema.json` (payload
 `schemaVersion: 1`), `shared/fixtures/identity.json` (the four vectors in `data-contract.md` §3),
 `shared/fixtures/api/` (copied and anonymised from `../mosaic/test/fixtures` and
 `../mosaic/lib/services/examples`), `shared/fixtures/merge/` (one case per rule in
-`data-contract.md` §5), and `data-contract.md` §1.1 as the single home of display derivation.
+`data-contract.md` §5, plus the staging and stub cases listed in §8), and `data-contract.md`
+§1.1 as the single home of display derivation.
 No Swift, no Kotlin, no server code.
 
-Gate: fixtures are valid JSON; the four identity vectors reproduce; `shared/schema.sql` creates the
-table on a scratch SQLite file; a stub test in each client reads the same fixture files.
+Gate: fixtures are valid JSON; the four identity vectors reproduce; `shared/schema.sql` creates
+both tables on a scratch SQLite file; a stub test in each client reads the same fixture files.
 
 ### IOS0b — iOS scaffold, tooling, design system (blocking, serial)
 
@@ -765,11 +789,12 @@ image stub succeeds) a file; delete pops and removes the row.
 
 ### IOS8 — Settings, About, export/import, accessibility polish
 
-Deliver: `Features/Settings/*`, export/import, attribution, privacy manifest, optional zoom
-transition, haptics, accessibility audit.
+Deliver: `Features/Settings/*`, export/import, danger zone (delete all), attribution, privacy
+manifest, optional zoom transition, haptics, accessibility audit.
 
-Gate: export produces a file that imports into a fresh database with the same item count;
-attribution links open; privacy manifest valid (`plutil`/Xcode report clean).
+Gate: export produces a file that imports into a fresh database with the same item count; the
+danger zone tombstones every live row (store test — no hard delete, empty collection); attribution
+links open; privacy manifest valid (`plutil`/Xcode report clean).
 
 ### IOS9 — QA and release readiness
 
@@ -783,12 +808,14 @@ launch verified in Airplane Mode.
 ### IOS10 — Sync client (after IOS2/IOS3; parallel with IOS8)
 
 Deliver: `SyncProvider` + `MosaicSync` in `MosaicCore`, Keychain key storage, payload
-encryption, QR/text pairing, sync settings section, conflict-safe retry on 409/5xx, tests
-against a local `server/` instance (docker compose).
+encryption, QR/text pairing, sync settings section, conflict queue and decision screen,
+conflict-safe retry on 409/5xx, tests against a local `server/` instance (docker compose).
 
 Gate: two simulators paired with the same key converge after offline edits in both directions;
-a 409 is retried and converges; a wrong key stores garbage that fails to decrypt and is reported
-as "no data for this key", not a crash; expiry/backoff covered by tests.
+a conflict between them is queued and resolved by an explicit choice, never auto-merged, and
+rotation and delete-all are refused while it is pending; a 409 is retried and converges; a wrong
+key stores garbage that fails to decrypt and is reported as "no data for this key", not a crash;
+expiry/backoff covered by tests.
 
 ### IOS11 — Portfolio packaging
 
@@ -869,7 +896,9 @@ Order of work overall: **iOS app → sync service → Android → hardening + pa
 - [ ] Pairing works via QR, pasted code and revealed key; the sealed key cannot be opened without
       the QR secret; expiry after 120 s and a second claim are refused.
 - [ ] Rotating the key invalidates other devices (they prompt to re-pair) and keeps all items.
+- [ ] A conflict between two devices is queued and resolved by an explicit choice; an unattended
+      sync never resolves it, and rotation is refused while one is pending.
 - [ ] "Disconnect from sync" keeps items; "Delete account" removes server data only.
-- [ ] The 11-month retention warning appears in Settings and as a collection banner.
+- [ ] The 30-day retention warning appears in Settings and as a collection banner.
 - [ ] `docs/architecture.md`, `docs/data-contract.md`, `docs/sync-service.md` agree with the code
       (checked in IOS11, not assumed).

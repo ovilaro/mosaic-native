@@ -54,6 +54,7 @@ machines at once without touching the same files.
 | Min / target SDK | **26 / 36**, compile 36 | Compose + edge-to-edge + predictive back |
 | Toolchain | Gradle 9.5, AGP 9.3.1, Kotlin 2.4.20 | matches the sibling Flutter project's toolchain |
 | Sync | offline first, client in **M2** | `NoopSync` until then |
+| Conflicts | same queue + decision screen as iOS (`data-contract.md` §5.1); automatic cases by server `rev` | never auto-resolved |
 | Package | `com.vegetals.mosaic` | same id as iOS for store consistency |
 | Sharing | `FileProvider` + `ACTION_SEND` | covers as JPEG, text fallback |
 | Fonts | Inter bundled in `res/font` | brand consistency; Motion Expressiveness comes from shape/motion |
@@ -135,6 +136,18 @@ data class ItemEntity(
     val payload: String,                              // canonical JSON envelope
     @ColumnInfo(name = "updated_at") val updatedAt: Double,
     @ColumnInfo(name = "deleted_at") val deletedAt: Double?,
+    @ColumnInfo(name = "rev", defaultValue = "0")
+    val rev: Long = 0,                                // last server rev seen for this row
+    @ColumnInfo(name = "dirty", defaultValue = "0")
+    val dirty: Int = 0,                               // 1 = local changes not yet pushed
+)
+
+@Entity(tableName = "sync_conflict")
+data class SyncConflictEntity(
+    @PrimaryKey @ColumnInfo(name = "item_id") val itemId: String,
+    val remote: String,                               // decrypted remote row (clear fields + payload)
+    @ColumnInfo(name = "remote_rev") val remoteRev: Long,
+    @ColumnInfo(name = "detected_at") val detectedAt: Double,
 )
 ```
 
@@ -144,12 +157,18 @@ instead, which is correct because tombstones keep the same deterministic id and 
 rather than duplicated. Invariant: `apiId` is never empty (asserted in the repository and by a
 test). Record this in `docs/adr/`.
 
+- A dirty row meeting a newer remote row is staged in `sync_conflict`, never merged
+  (`data-contract.md` §5.1); the decision screen applies the user's choice, and rotation is
+  refused while any conflict is pending.
 - `exportSchema = true`; schemas committed under `:core:data/schemas`.
+- `rev` and `dirty` carry their SQL defaults via `@ColumnInfo(defaultValue = "0")`, so the
+  exported Room schema matches `shared/schema.sql`.
 - No `TypeConverter` for the core columns (they are already primitives). `Double?` maps to `REAL`
   NULL natively.
-- Every read filters `deleted_at IS NULL`; every write sets `updated_at = now()`.
-- A schema test reads `PRAGMA table_info(item)` and asserts column names/affinities against
-  `shared/schema.sql`, so drift fails CI.
+- Every read filters `deleted_at IS NULL`; every content write sets `updated_at = now()` and marks
+  the row `dirty = 1` (`data-contract.md` §4).
+- A schema test reads `PRAGMA table_info` on both tables (`item`, `sync_conflict`) and asserts
+  column names/affinities against `shared/schema.sql`, so drift fails CI.
 
 ### 5.2 Queries
 
@@ -359,7 +378,9 @@ card. Cache lives in `cacheDir` (regenerable, excluded from backup).
 - Empty bucket: illustration + "Nothing here yet" + "Add" button. Filtered-to-zero: distinct copy
   + "Clear filters".
 - Bottom padding clears the FAB and the navigation bar.
-- Retention banner above the grid when the account is 11 months idle.
+- Retention banner above the grid when fewer than 30 days of inactivity remain.
+- Conflict banner ("N items need your decision") above the grid while decisions are pending, with
+  a badge on the affected cards.
 
 ### 8.4 Search
 
@@ -386,7 +407,8 @@ card. Cache lives in `cacheDir` (regenerable, excluded from backup).
 ### 8.6 Settings
 
 Appearance (theme + dynamic colour), Sync (M2), About (version, IGDB attribution, Open Library,
-AGPL, privacy), Data (export/import), Danger zone (delete all).
+AGPL, privacy), Data (export/import), Danger zone (delete all: tombstones every live item here
+and on every synced device; refused while conflicts are pending).
 
 ### 8.7 Accessibility
 
@@ -400,6 +422,8 @@ TalkBack labels on covers ("Cover of X"), ribbons ("Game"/"Book"), all icon butt
 Same protocol as iOS; see `sync-service.md` §3–§4.
 
 - Account creation is explicit, with the consent copy; account UUID shown with a copy button.
+  Joining or creating a different account resets every row to `rev = 0, dirty = 1`
+  (`data-contract.md` §5.1).
 - Key in `EncryptedSharedPreferences` (Keystore-wrapped); never in DataStore plain, never logged.
 - Crypto parameters (cipher, nonce, AAD, HKDF salt/info) are defined **once** in
   `sync-service.md` §3.1. Implement exactly that; do not restate or vary them here.
@@ -408,8 +432,12 @@ Same protocol as iOS; see `sync-service.md` §3–§4.
   fallbacks. The secret `S` never leaves the device; only `sha256(S)` and the sealed box go to the
   server.
 - Rotation: `PUT /v1/account/key` with the full re-encrypted set (6 MB); warn that other devices
-  must re-pair.
-- Retention: 12 months, warning at 11; a `401` after GC reads "server copy deleted after
+  must re-pair, and refuse rotation while a conflict decision is pending (`data-contract.md`
+  §5.1).
+- Conflicts: the same queue and decision screen as iOS (`data-contract.md` §5.1) — banner,
+  per-card badge, per-item dates, keep local / keep remote, "keep all". Unattended `WorkManager`
+  runs never resolve a conflict, only stage it.
+- Retention: 12 months, warning 30 days before; a `401` after GC reads "server copy deleted after
   inactivity", not "unauthorised".
 - Triggers: app start, `ProcessLifecycleOwner` foreground, debounced 2 s after mutations.
   `WorkManager` (`NetworkType.CONNECTED`) best-effort; never blocks the UI.
@@ -525,16 +553,19 @@ Detail screen, status control, refresh date, story/metadata sections, share, del
 
 Full Settings, export/import, About, Danger zone, accessibility audit, retention copy.
 
-**Accept:** export → import round-trip into a fresh DB restores counts; TalkBack pass; no hardcoded
-strings outside `strings.xml`; an opt-in live API test (`@Tag("live")`, disabled by default) exercises
-the IGDB and Open Library calls without CI secrets (parity row 27).
+**Accept:** export → import round-trip into a fresh DB restores counts; the danger zone tombstones
+every live row (no hard delete); TalkBack pass; no hardcoded strings outside `strings.xml`; an
+opt-in live API test (`@Tag("live")`, disabled by default) exercises the IGDB and Open Library
+calls without CI secrets (parity row 27).
 
 ### AND9 — Sync client (M2, 1–2 days)
 
-`SyncProvider`, crypto, Keystore, account screen, pairing, rotation, retention, background worker.
+`SyncProvider`, crypto, Keystore, account screen, pairing, rotation, retention, background
+worker, conflict queue and decision screen.
 
 **Accept:** against local `server/`: create account, sync, pair second device via QR, rotate key,
-delete account; GC `401` copy; offline changes converge.
+delete account; GC `401` copy; offline changes converge; a two-device conflict is queued and
+resolved by an explicit choice, and rotation and delete-all are refused while one is pending.
 
 ---
 
@@ -585,6 +616,7 @@ Easy to get subtly wrong when the same product is implemented twice:
 | "Refresh date" | sets `modified_at = now`, status unchanged | `updateItemModifiedDate` |
 | Adding from search | new item takes the tab's status; `created_at = modified_at = now` | `Search(targetStatus:)` |
 | Delete | confirmation dialog, then remove from the collection (soft delete) | `deleteItemApiId` |
+| Conflicts | dirty local vs newer remote → queued for a decision; automatic cases by server rev | `data-contract.md` §5.1 |
 | Detail loading | books load work + edition on first open; Flutter attempts once, the new apps **retry** | `updateDetailInfoIfNeeded` |
 | Search ordering | interleave game, book, game, book… | `mosaic_data.dart:81-93` |
 | Empty results | explicit empty state (new apps; Flutter has none) | — |

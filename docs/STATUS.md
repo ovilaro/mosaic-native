@@ -75,6 +75,9 @@ Do not reopen these without an ADR and an update to the owning document:
 - GRDB/SQLite locally with a canonical JSON payload; deterministic UUIDv5 ids.
 - Optional anonymous accounts; zero-knowledge payload encryption; QR pairing via a blind mailbox.
 - No device list: rotation is revocation.
+- Conflicts are never auto-resolved: a dirty row meeting a newer remote row queues for a user
+  decision (both dates shown); automatic cases use server `rev`. Tombstones upload stub payloads
+  and only live rows count toward quotas.
 - Server deletes inactive accounts after 12 months, with an in-app warning.
 - TypeScript + Fastify + Zod + Postgres, plain SQL, no ORM.
 - Private dev host for development; economical VPS for production (ADR 0020).
@@ -83,4 +86,6 @@ Do not reopen these without an ADR and an update to the owning document:
 ## Keeping this file honest
 
 Update it at the end of every phase: one line for the finished task, one line for the next action,
-and bump the date. If it disagrees with the plans, the plans win — fix this file in the same change.
+and bump the date. Those status lines must match the plans; if they drift, the plans win — fix this
+file in the same change. (The sequencing rules above are the exception: they are canonical, so a
+plan that disagrees with them is the one to fix.)

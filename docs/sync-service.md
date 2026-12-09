@@ -61,6 +61,7 @@ Accepted: single host, no HA, no ECC. RPO/RTO are specified in §9.
 K          = 32 random bytes, generated on device           (base64url, 43 chars)
 key_hash   = SHA-256(K)                                    (only this reaches the server)
 enc_key    = HKDF-SHA256(ikm = K, salt = account_id, info = "mosaic/payload/v1", 32)
+             (salt = the UTF-8 bytes of the account UUID string, as the API returns it)
 ```
 
 - `Authorization: Bearer <K>`; the server hashes and looks up `key_hash`.
@@ -79,20 +80,24 @@ rotation is one atomic request:
 ```
 PUT /v1/account/key            (authenticated with the OLD key)
 { "newKeyHash": "<hex>",
-  "items": [ { id, updatedAt, deletedAt, enc, nonce, data }, … ] }   // full set, re-encrypted with AND2
+  "items": [ { id, updatedAt, deletedAt, enc, nonce, data }, … ] }   // full set, re-encrypted with the new key
 ```
 
 Server, in one transaction: lock the account, validate quotas, replace the item set (the client
-sends every live row **and** every tombstone), bump `rev`, store `newKeyHash`.
+sends every live row **and** every tombstone), bump `rev`, store `newKeyHash`. Replaced rows keep
+their revs; only the account rev and `key_hash` change.
 
 - Account id, creation date and item identity are preserved.
 - Other devices immediately get `401` and show "the sync key was rotated on another device —
-  re-pair". They hold `AND1`, which can no longer decrypt anything, so this is correct rather than
-  cosmetic.
+  re-pair". They hold only the old key, which can no longer decrypt anything, so this is correct
+  rather than cosmetic.
 - A lost device's key stops working at that instant. This is the **only** revocation mechanism,
   because there is no device list.
 - Body cap for this endpoint is 6 MB (the account's whole encrypted set), not the usual 2 MB.
+- Response: `200 { "rev": <new rev> }`; the client stores it as its new `since`/`baseRev`.
 - The client warns before rotation: "All other devices must re-pair. This cannot be undone."
+- The client refuses to rotate while conflict decisions are pending (`data-contract.md` §5.1), so
+  rotation can never silently push this device's version of an unresolved item.
 
 
 ### 3.3 Pairing (blind mailbox)
@@ -105,8 +110,10 @@ box       = AES-256-GCM(pairKey, K)            (the sync key, sealed for one pai
 ```
 
 1. Primary device: `POST /v1/pair/mailbox { pairId, box, ttl: 120 }`, authenticated with `K`.
-2. It displays `mosaic://pair?v=1&id=<pairId>&s=<server>` as a QR, with a countdown and the
-   warning "make sure nobody can see this screen".
+2. It displays `mosaic://pair?v=1&id=<pairId>&k=<base64url(S)>&s=<server>` as a QR, with a
+   countdown and the warning "make sure nobody can see this screen". `id` is the hash, `k` is the
+   secret `S`, and `s` is the server base URL so a self-hosted server pairs without extra
+   configuration.
 3. Secondary device scans it (system camera or in-app), calls
    `GET /v1/pair/mailbox/{pairId}` (unauthenticated, single-use, TTL), receives `box`,
    derives `pairKey` from `S` (which it read from the QR) and decrypts `K`.
@@ -124,6 +131,7 @@ after 120 seconds. No public-key crypto is needed; HKDF + AES-GCM are already in
 | Copy pairing text on primary, paste on secondary | no camera, desktop, accessibility |
 | In-app QR scanner | system camera doesn't offer the open action |
 | Reveal sync key (confirmation + warning) | pairing endpoint broken; clipboard risks are spelled out |
+| Enter sync key manually | secondary device; the client calls `GET /v1/account` with `K` to learn its `account_id` (the HKDF salt) before deriving `enc_key` |
 | Export → import | no access to a paired device (data only, never the key) |
 
 Any paired device can add another; there is no primary/secondary hierarchy.
@@ -150,7 +158,8 @@ syncing. The app shows this before the call:
 > `[ Create anonymous account ]`  `[ Not now ]`  Privacy policy
 
 The same retention sentence appears in Settings → Sync, and the 30-day warning is shown both
-there and as a banner in the collection when the account is 11 months idle.
+there and as a banner in the collection when fewer than 30 days of inactivity remain before the
+12-month deletion.
 
 ### 4.2 Lifecycle
 
@@ -160,7 +169,7 @@ there and as a banner in the collection when the account is 11 months idle.
 | Any authenticated call | `last_seen_at = now()` | — |
 | `PUT /v1/account/key` | hash + all items replaced atomically | key replaced locally; other devices 401 → re-pair |
 | `DELETE /v1/account` | cascade delete items; immediate | key removed, items kept locally, sync disabled |
-| 11 months idle | nothing | warning shown in Settings and as a banner |
+| 30 days before deletion | nothing | warning shown in Settings and as a banner |
 | 12 months idle | nightly GC deletes account + items (logged) | next call gets `401` "account no longer exists" |
 | Account deleted | subsequent `401` | drop key, tell the user, never crash |
 
@@ -191,7 +200,17 @@ Base: `https://<host>/v1`. JSON only. All routes require the bearer key except `
 | `PUT` | `/v1/state` | key | CAS upsert (`baseRev`) |
 | `POST` | `/v1/pair/mailbox` | key | deposit a sealed key |
 | `GET` | `/v1/pair/mailbox/{pairId}` | none | claim it (single-use, TTL) |
-| `GET` | `/v1/healthz`, `/v1/readyz` | none | liveness / readiness |
+| `GET` | `/healthz`, `/readyz` | none | liveness / readiness |
+
+`POST /v1/account` is idempotent on the same key: the first call returns `201`, a repeat returns
+`200` with the same body. The body is `{ "id": "<uuid>", "createdAt": …, "items": 0, "bytes": 0,
+"lastSeenAt": … }`. **The client stores `id`**: it is the HKDF salt for `enc_key` (§3.1) and must
+survive restarts, or the account's data becomes unreadable.
+
+`GET /v1/state?since=<rev>` returns `200 { "rev": <account rev>, "items": [ … ] }`. The client
+stores `rev` as the next `since` **and** as the `baseRev` of its next push — it never derives the
+account rev from the returned rows. `PUT /v1/state` with an empty `items` array is `400`; a
+keepalive is `GET /v1/account`.
 
 `PUT /v1/state`:
 
@@ -206,9 +225,14 @@ Base: `https://<host>/v1`. JSON only. All routes require the bearer key except `
 ```
 
 - `200 {"rev": 43, "applied": 7}`; `409 {"rev": 45, "items": […]}` → merge, retry ≤ 3 with
-  backoff + jitter, then surface "sync failed, will retry".
-- The server assigns `rev = account.rev + 1` inside one transaction (`SELECT … FOR UPDATE`).
-- Idempotent per row: same `id` at a higher rev overwrites; lower rev ignored.
+  backoff + jitter, then surface "sync failed, will retry". The `409` items are the rows the push
+  missed (`rev > baseRev`) — the same set a `GET ?since=baseRev` returns.
+- The server assigns `rev = account.rev + 1` inside one transaction (`SELECT … FOR UPDATE`) and
+  stamps every row in the request with it. Rows are upserted by `id`; a stale write is rejected by
+  `baseRev`, not by per-row revs (the request carries none).
+- Rows with a pending conflict are not uploaded until the user decides (`data-contract.md`
+  §5.1); the push carries everything else.
+- On `200`, the client stamps the pushed rows with the returned `rev` and clears their `dirty`.
 - The client skips `PUT` when the merged set equals the remote set (no rev churn).
 
 Pairing:
@@ -224,7 +248,8 @@ Errors are `{"error":{"code","message"}}` with stable codes. Status: `400` malfo
 key, `409` conflict, `410` pairing gone, `413` body/quota, `422` too many items, `429` rate
 limited (`Retry-After`), `503` DB down.
 
-Caps: body 2 MB, 5 000 items per account, 256 KB per item ciphertext.
+Caps: body 2 MB, 5 000 live items per account, 256 KB per item ciphertext (tombstones are stubs,
+`data-contract.md` §5.2).
 
 `shared/openapi.yaml` is generated from the Zod schemas and is the source of truth; CI lints it
 and asserts handlers match it.
@@ -274,6 +299,10 @@ CREATE INDEX pair_expiry ON pair_mailbox (expires_at);
 
 Three tables. No device table, no session table, no user table.
 
+`account.items` counts live rows (`deleted_at IS NULL`); `account.bytes` sums the ciphertext of
+live rows. Tombstones are rows too, but they carry a stub payload (`data-contract.md` §5.2) and do
+not consume the byte quota.
+
 `PUT /v1/state` transaction: lock the account row (`FOR UPDATE`), validate quotas, bump `rev`,
 upsert items with the new rev, update `items`/`bytes`/`last_seen_at`.
 
@@ -290,15 +319,15 @@ would hide exactly what this project is meant to teach.
 
 | Limit | Value | Enforcement |
 |---|---|---|
-| Items per account | 5 000 | `422` |
-| Stored bytes per account | 5 MB | `413` |
+| Live items per account | 5 000 | `422` |
+| Stored bytes, live rows | 5 MB | `413` |
 | Request body | 2 MB | `413` before parsing |
 | Requests per key | 60/min | `429` |
 | Requests per IP | 600/min | `429` |
 | Pairing TTL | 120 s | `410` after |
 | Pairing claims per IP | 20/min | `429` |
 | Expired pair mailboxes | deleted after 1 h | nightly job |
-| Inactive accounts | deleted after 12 months | nightly job, logged, with in-app warning at 11 months |
+| Inactive accounts | deleted after 12 months (365 days) | nightly job, logged, with in-app warning 30 days before |
 
 ---
 
@@ -307,7 +336,7 @@ would hide exactly what this project is meant to teach.
 - **Logs** (`pino`, JSON to journald): `ts, level, req_id, route, status, duration_ms,
   account_prefix (8 chars of id), bytes`. Never keys, never payloads, never `pairId` values.
 - **Metrics** (`/metrics`, localhost only): `http_requests_total{route,code}`,
-  `http_request_duration_seconds`, `sync_conflicts_total`, `sync_bytes_total`,
+  `http_request_duration_seconds`, `sync_conflicts_total` (409 CAS rejections), `sync_bytes_total`,
   `auth_failures_total`, `accounts_total`, `items_total`, `pairing_claims_total`,
   `db_pool_in_use`, `backup_age_seconds`.
 - **Alerts**: 5xx > 1 % for 5 min; p95 > 500 ms for 10 min; disk < 20 %; backup > 36 h;
@@ -355,6 +384,7 @@ encrypt the archives and keep them off-host.
 | Pairing | happy path, expired, double claim, wrong `S` (decrypt fails), `pairId` unknown |
 | Concurrency | two clients racing `baseRev` → exactly one `200`, one `409` |
 | Contract | the same `shared/fixtures/merge/*` vectors the apps run, plus a Node-driven end-to-end sync |
+| Client conflicts | staged conflict vectors: dirty vs newer remote never auto-merged; keep-local wins on the next push; keep-remote adopts the staged row; rotation refused while a decision is pending |
 | Deletion | account delete cascades; rotated key rejects the old key; deleted account returns `401` |
 | Load | k6 as in §9 |
 | DR | restore drill script, monthly |

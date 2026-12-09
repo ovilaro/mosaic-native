@@ -82,7 +82,7 @@ mosaic-native/
 ├── .github/workflows/             # ios.yml · android.yml · server.yml · contract.yml (path-filtered)
 ├── docs/                          # this file, plans, ADRs, runbooks, learning notes
 ├── shared/                        # contract: openapi.yaml, schema.sql, item.schema.json,
-│                                  # merge-spec.md, fixtures/
+│                                  # fixtures/
 ├── ios/
 │   ├── project.yml                # XcodeGen (the .xcodeproj is generated + gitignored)
 │   ├── Packages/MosaicCore/       # Swift package: models, store, networking, sync, settings
@@ -166,15 +166,17 @@ host of the 2 vCPU class, x86-64-v2 or arm64.
 ## 5. Data flows
 
 **Add an item.** Search (device → IGDB/OL) → `Item` value + derived `display` → `INSERT` with
-deterministic `id`, `updated_at = now` → GRDB observation pushes the new row to the grid.
+deterministic `id`, `updated_at = now`, `dirty = 1` → GRDB observation pushes the new row to the
+grid.
 
 **Open a book's detail.** `detail_state = pending` → fetch `/works` + `/books` (rate-limited,
 cancellable) → merge into payload → recompute `display` → `UPDATE` → `complete` (or `failed`
 with retry).
 
-**Sync.** `GET /v1/state?since=rev` → decrypt + merge (LWW by server rev, tombstone rules) →
-apply locally → `PUT /v1/state {baseRev, items}` → `200` or `409` (re-merge, retry ≤ 3 with
-jitter). Payloads are encrypted before sending and decrypted after receiving.
+**Sync.** `GET /v1/state?since=rev` → decrypt + merge (server-rev rules; a dirty row meeting a
+newer remote row queues for a user decision, `data-contract.md` §5.1) → apply locally →
+`PUT /v1/state {baseRev, items}` → `200` or `409` (re-merge, retry ≤ 3 with jitter). Payloads
+are encrypted before sending and decrypted after receiving.
 
 ---
 
@@ -183,7 +185,7 @@ jitter). Payloads are encrypted before sending and decrypted after receiving.
 - **Errors are states, not crashes.** No force-unwraps on API data; every async path has a
   user-visible failure mode and a retry where retry is meaningful.
 - **Time.** Server receipt order is the authority for conflict resolution; device clocks are
-  only for user-facing sort.
+  only for user-facing sort and for the dates shown when a conflict is queued for the user.
 - **Logging.** iOS: `os.Logger` with subsystem `com.vegetals.mosaic`. Server: structured JSON
   with request id, never payload content, never the sync key.
 - **Privacy.** No analytics, no tracking, no personal accounts: no email, name or password. The
@@ -216,10 +218,11 @@ Written as `docs/adr/NNNN-title.md` in IOS0b; each is one page: context, decisio
 | 0014 | Deliberate exclusions | no K8s, no microservices, no GraphQL/gRPC, no multi-region, no SSO |
 | 0015 | Optional anonymous accounts | no email/password; account UUID + key hash; consent screen at creation |
 | 0016 | Blind-mailbox pairing | secret lives only in the QR; the server relays a sealed box it cannot open |
-| 0017 | 12-month retention with warning | bounded storage; warned at creation and at 11 months |
+| 0017 | 12-month retention with warning | bounded storage; warned at creation and 30 days before |
 | 0018 | No device list; rotation is revocation | honest about shared-key reality; avoids a subsystem that cannot revoke anything |
 | 0019 | Platform-native expression | same IA; iOS Liquid Glass, Android Material 3 Expressive |
 | 0020 | Private dev host, economical VPS for production | exercises the real deployment path without exposing a home network; dev and prod stay separate |
+| 0021 | Conflicts queue for the user; server `rev` governs everything automatic | a dirty row meeting a newer remote row is staged, not guessed; nothing is silently lost or overwritten |
 
 ---
 
@@ -240,9 +243,10 @@ Written as `docs/adr/NNNN-title.md` in IOS0b; each is one page: context, decisio
 |---|---|---|
 | Domain, store, networking | Swift Testing, `swift test` | macOS, seconds |
 | UI + view models | XCTest + 1 XCUITest smoke | iOS simulator, CI |
-| Server units + CAS | `go test`, `httptest` | CI |
+| Server units + CAS | `vitest` + `fastify.inject()` | CI |
 | DB integration | real Postgres in compose | CI |
 | Contract | OpenAPI lint + `shared/fixtures/merge/` vectors executed by **both** clients | CI |
+| Conflict decisions | queue + keep-local / keep-remote cases from `shared/fixtures/merge/`, then two simulators | CI + manual |
 | Pairing / accounts | create, rotate, delete, TTL, single-use claim, wrong-secret | CI + two simulators |
 | End-to-end | two simulators + local server | manual, recorded in `docs/qa.md` |
 | Load | k6 profile against the dev host | before deploys |
