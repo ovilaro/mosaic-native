@@ -59,6 +59,10 @@ is worse than a missing feature.
 - **Keep `README.md` honest.** Whenever a change alters what exists, what is next, or how something
   is built, update the status line and every affected README section in the same change. A stale
   README is a bug, not documentation debt.
+- **Track third-party licences.** Every dependency, bundled asset or infrastructure component
+  updates `docs/licenses.md` (component, version, licence, where it is included) in the same
+  change. Runtime components ship their licence text; nothing incompatible with AGPL-3.0
+  distribution is added.
 - **Never edit generated files:** `ios/Mosaic.xcodeproj`, `ios/Mosaic/Info.plist`,
   `ios/Mosaic/Generated/Secrets.swift`, Room schemas under `android/**/schemas`, generated OpenAPI
   (`shared/openapi.yaml` — edit the Zod schemas instead), `Package.resolved` (regenerate, don't
@@ -162,7 +166,7 @@ Never commit it, never quote it in `docs/`, code, tests or commit messages.
 - Every logic-bearing change ships with tests; “trivial” is not an exemption for merge, crypto,
   quota, parsing or id code.
 - The shared fixtures are the contract: `shared/fixtures/{identity,api,merge}` must be executed by
-  both clients, not copied.
+  both clients, not copied. `MosaicCore` tests read them directly through a `#filePath` walk-up.
 - In your summary, name the commands you ran and their result. Never claim a test passed without
   running it.
 
@@ -187,3 +191,5 @@ Never commit it, never quote it in `docs/`, code, tests or commit messages.
 - [ ] No generated file edited by hand.
 - [ ] `README.md` matches the repository — status line, layout and claims — not the plan; it was
       updated if the change altered what exists, what is next, or how it is built.
+- [ ] `docs/licenses.md` updated for every new dependency or bundled asset, with a compatible
+      licence and where it is included.

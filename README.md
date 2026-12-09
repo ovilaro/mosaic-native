@@ -7,10 +7,10 @@ Search IGDB and Open Library, add a game or book to *Not Started*, *In Progress*
 browse a masonry shelf of cover art, and keep everything on your device. Sync is opt-in: your
 collection is encrypted on the device before it is uploaded, and the server cannot read it.
 
-**Status:** the shared contract (**IOS0a**) and the iOS scaffold (**IOS0b**) are done; the iOS app
-builds and its tests pass on the simulator. Next is **IOS1** (models, payload and the first fixture
-tests). **AND0** (Android) and **SER1** (sync service) have not started. The documents in
-[`docs/`](docs/) are the source of truth.
+**Status:** the shared contract (**IOS0a**), the iOS scaffold (**IOS0b**) and the iOS models and
+payload (**IOS1**) are done; the app builds and the package's 25 tests pass. Next are **IOS2**
+(store) or **IOS3** (networking). **AND0** (Android) and **SER1** (sync service) have not started.
+The documents in [`docs/`](docs/) are the source of truth.
 
 ---
 
@@ -79,6 +79,7 @@ mosaic-native/
 | [`docs/sync-service.md`](docs/sync-service.md) | sync protocol, crypto, threat model, accounts, quotas |
 | [`docs/server-plan.md`](docs/server-plan.md) | server implementation brief: tasks, CI, acceptance gates |
 | [`docs/publishing.md`](docs/publishing.md) | repo hygiene and the pre-public audit |
+| [`docs/licenses.md`](docs/licenses.md) | third-party libraries, assets and infrastructure Mosaic includes, with licences |
 | [`docs/machine-setup.example.md`](docs/machine-setup.example.md) | template for the gitignored per-machine tool notes |
 | [`AGENTS.md`](AGENTS.md) | rules for contributors and AI agents working in this repo |
 

@@ -468,7 +468,8 @@ shared/
     │   ├── ol-search-sparse.json     # same envelope, docs with absent arrays/editions
     │   ├── ol-work.json              # real work: description as a string
     │   ├── ol-work-description-object.json   # description as { type, value }
-    │   ├── ol-edition.json           # real edition: contributions as [String]
+    │   ├── ol-edition.json           # real edition: contributors, no contributions
+    │   ├── ol-edition-contributions-strings.json  # contributions as [String]
     │   └── ol-edition-contributions-objects.json  # contributions as [{ name }]
     └── merge/
         ├── case-01-add-both-sides.json           # different ids added on each side → union, both upload
@@ -483,7 +484,7 @@ shared/
         └── case-10-keep-remote.json              # keep-remote adopts the tombstone, keeps local payload
 ```
 
-The four `api/` files without a suffix are verbatim responses copied from `../mosaic`
+The five `api/` files without a suffix are verbatim responses copied from `../mosaic`
 (`lib/services/examples` and `test/fixtures`); only the search `q` was normalised. The other three
 are the same shapes with one deliberate variation each, because both serializers must survive them
 (`description`/`first_sentence` as object or string, `contributions` as strings or objects, absent

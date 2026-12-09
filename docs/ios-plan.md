@@ -399,11 +399,14 @@ ItemRepository (local SQLite, only writer)
 
 | Path | Responsibility |
 |---|---|
-| `Models/Item.swift` | `Item`, `ItemCategory`, `ItemStatus`, `ItemOrder`, `DetailState` |
+| `Models/Enums.swift` | `ItemCategory`, `ItemStatus`, `DetailState`, `ItemOrder`, `ThemePreference` |
+| `Models/Item.swift` | `Item` row, `Item.make`, display recomputation |
 | `Models/Item+Display.swift` | `name`, `shortDesc`, `thumbURL`, `coverURL`, `summary`, `storyInfo`, `itemInfo` |
-| `Models/Payload.swift` | `ItemPayload` envelope, `DisplaySnapshot`, encode/decode |
-| `Models/IGDB/*.swift` | `IgdbGame`, `IgdbCover`, `IgdbGameInfo`, `GameType` (Codable, snake_case keys) |
-| `Models/OpenLibrary/*.swift` | search doc, editions, work, edition types |
+| `Models/Payload.swift` | `ItemPayload`, `BookContent`, `DisplaySnapshot`, `PayloadError`, encode/decode |
+| `Models/ItemID.swift` | deterministic `UUIDv5(category:apiId)` |
+| `Models/JSONValue.swift` | verbatim JSON tree so unknown upstream fields survive |
+| `Models/IGDB/*.swift` | `IgdbGame`, `IgdbCover`, `IgdbGameType`, `IgdbNamed` (Codable, snake_case keys) |
+| `Models/OpenLibrary/*.swift` | search doc, editions, work, edition types, string-or-object variants |
 | `Store/AppDatabase.swift` | GRDB `DatabasePool`, `DatabaseMigrator`, queries |
 | `Store/ItemRepository.swift` | protocol + GRDB implementation (the only writer) |
 | `Store/Observation.swift` | `ValueObservation` → `AsyncStream<[Item]>` per bucket |
@@ -416,7 +419,7 @@ ItemRepository (local SQLite, only writer)
 | `Networking/OpenLibraryClient.swift` | search + work + edition details |
 | `Networking/SearchService.swift` | concurrent fan-out, interleave, dedupe, pagination, partial errors |
 | `Networking/ImageLoader.swift` | `URLCache` + downsampling, async bytes |
-| `Secrets/SecretsTemplate.swift` | placeholder that fails loudly if generation was skipped |
+| `Secrets` | the app's generated `Secrets.swift` (build fails when generation is skipped) |
 
 `Mosaic` app target:
 
@@ -641,10 +644,10 @@ Dedicated screens (not a toggle):
 
 Fast lane (`swift test --package-path ios/Packages/MosaicCore`, no simulator):
 
-1. **Decoding fixtures** — copy `../../mosaic/test/fixtures/*.json` and
-   `../../mosaic/lib/services/examples/*.json` into `shared/fixtures/`. Assert IGDB game, OL search/work/edition parse,
-   including `description` as String *and* as `{value}`, `first_sentence` as an object,
-   `contributions` as `[String]` and as `[{name}]`.
+1. **Decoding fixtures** — read `shared/fixtures/api/*.json` through the package's fixture loader
+   (never a copy). Assert IGDB game, OL search/work/edition parse, including `description` as
+   String *and* as `{value}`, `first_sentence` as an object, `contributions` as `[String]` and as
+   `[{name}]`.
 2. **Display derivation** — `name`, `shortDesc` (game with/without type+date; book with
    edition / without editions), `thumbURL`/`coverURL` (IGDB `thumb`→`thumb_2x`, OL `cover_i`,
    OL edition OLID, work-only → nil), `summary`.
@@ -761,7 +764,7 @@ SER1. Do not hand-write it.
 ### IOS1 — Models and payload (blocking for IOS2/IOS3; parallel with AND1 after IOS0a)
 
 Deliver: `Models/*` + `Models/IGDB/*` + `Models/OpenLibrary/*`, `Payload.swift`,
-`Item+Display.swift`, `Secrets/SecretsTemplate.swift`, fixture copies.
+`Item+Display.swift`, `ItemID.swift`, direct `shared/fixtures` access (no copies).
 
 Gate: tests 1–5 green. Malformed-payload tests pass without crashes.
 

@@ -13,22 +13,18 @@ Last updated: **2026-12-09**
 
 ## Where the project is
 
-**IOS0b is done: the iOS scaffold builds and tests green.** `ios/` has the XcodeGen spec
-(`project.yml`), the `MosaicCore` package (GRDB 7.12.1 pinned in `Package.resolved`), the
-`.env` → `Secrets.swift` build step, the asset catalog (palette, placeholders, sort SVGs, app
-icon, bundled Inter) and the design-system skeleton (`Theme`, `Typography`, `CoverImage`,
-`MasonryLayout`, `CategoryRibbon`) behind a four-tab shell. `./scripts/generate-secrets.sh`,
-`xcodegen generate`, `swift build`, `xcodebuild build-for-testing` and the `MasonryLayout` tests
-pass on the `iPhone 16e` simulator; the app id (`app.mosaic-native.ios`) and automatic signing are
-configured for device installs through the gitignored `ios/Local.xcconfig`. No feature screens
-yet, and no Android or server application code. The last IOS0a gate line — a client stub test that
-reads `shared/fixtures` — lands with IOS1/AND1.
+**IOS1 is done: models, payload, display and identity are in `MosaicCore`.** The package now has
+the canonical envelope (`ItemPayload` over a verbatim `JSONValue` tree), typed IGDB/Open Library
+models for both JSON quirks, §1.1 display derivation, `Item` and deterministic UUIDv5 ids. The
+fast lane is green with **25 tests**, including the first client execution of `shared/fixtures`
+(read directly through a `#filePath` walk-up, never copied) — that closes the last IOS0a
+client-stub line on iOS. The shared verifier is green (19 JSON files, 10 merge cases). No feature
+screens yet, and no Android or server application code.
 
 ## Next action
 
-**IOS1 — models and payload** on iOS: the canonical envelope, `display` derivation, UUIDv5
-identity and the first fixture tests; it closes the deferred IOS0a client-stub line for iOS.
-**AND0** is independent and can run on any Mac or Windows machine; **SER1** needs Node 22 + pnpm
+**IOS2 — store** or **IOS3 — networking** on iOS; they can start in either order from IOS1's
+protocols and do not touch the same files. **AND1** waits for AND0; **SER1** needs Node 22 + pnpm
 and the dev host.
 
 ## Tracks
@@ -36,7 +32,7 @@ and the dev host.
 | Track | Plan | Next task | Blocked by |
 |---|---|---|---|
 | Contract | `docs/ios-plan.md` §11 | **IOS0a** — done: schema, payload schema, fixtures, verifier | nothing |
-| iOS | `docs/ios-plan.md` §11 | **IOS1** — models, payload, display, identity, fixture tests | IOS0a (done) |
+| iOS | `docs/ios-plan.md` §11 | **IOS2/IOS3** — store, networking (either order) | IOS1 (done) |
 | Android | `docs/android-plan.md` §12 | **AND0** — Gradle, modules, theme, CI | nothing (AND1 needs IOS0a, done) |
 | Sync service | `docs/server-plan.md` §7 | **SER1** — scaffold, Postgres, health endpoints on the dev host | Node 22 + pnpm on a laptop; dev host with Docker |
 
