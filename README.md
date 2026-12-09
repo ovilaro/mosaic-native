@@ -8,7 +8,7 @@ browse a masonry shelf of cover art, and keep everything on your device. Sync is
 collection is encrypted on the device before it is uploaded, and the server cannot read it.
 
 **Status:** the shared contract (**IOS0a**), the iOS scaffold (**IOS0b**) and the iOS models and
-payload (**IOS1**) are done; the app builds and the package's 25 tests pass. Next are **IOS2**
+payload (**IOS1**) are done; the app builds and the package's 27 tests pass. Next are **IOS2**
 (store) or **IOS3** (networking). **AND0** (Android) and **SER1** (sync service) have not started.
 The documents in [`docs/`](docs/) are the source of truth.
 
@@ -120,7 +120,7 @@ machine belongs in the gitignored `.machine/<hostname>.md`.
 python3 shared/scripts/verify_contract.py
 
 # iOS: secrets first, then project generation, then the fast lane (no simulator)
-cd ios && ./scripts/generate-secrets.sh && xcodegen generate
+(cd ios && ./scripts/generate-secrets.sh && xcodegen generate)
 swift test --package-path ios/Packages/MosaicCore
 xcodebuild -project ios/Mosaic.xcodeproj -scheme Mosaic \
   -destination 'platform=iOS Simulator,name=iPhone 16e' build

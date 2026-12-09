@@ -16,7 +16,7 @@ Last updated: **2026-12-09**
 **IOS1 is done: models, payload, display and identity are in `MosaicCore`.** The package now has
 the canonical envelope (`ItemPayload` over a verbatim `JSONValue` tree), typed IGDB/Open Library
 models for both JSON quirks, §1.1 display derivation, `Item` and deterministic UUIDv5 ids. The
-fast lane is green with **25 tests**, including the first client execution of `shared/fixtures`
+fast lane is green with **27 tests**, including the first client execution of `shared/fixtures`
 (read directly through a `#filePath` walk-up, never copied) — that closes the last IOS0a
 client-stub line on iOS. The shared verifier is green (19 JSON files, 10 merge cases). No feature
 screens yet, and no Android or server application code.

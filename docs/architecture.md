@@ -13,6 +13,7 @@ Companion documents:
 | `docs/server-plan.md` | server implementation brief (tasks SER1–SER9, CI, acceptance gates) |
 | `docs/android-plan.md` | Android implementation brief (modules, Room, Retrofit, phases AND0–AND9) |
 | `docs/parity.md` | Flutter defects not to reproduce, with the phase that tests each |
+| `docs/licenses.md` | every third-party component, its licence and where it ships |
 | `docs/adr/` | one file per decision (the index below is canonical; files are added as decisions are recorded) |
 
 ---
@@ -186,7 +187,7 @@ are encrypted before sending and decrypted after receiving.
   user-visible failure mode and a retry where retry is meaningful.
 - **Time.** Server receipt order is the authority for conflict resolution; device clocks are
   only for user-facing sort and for the dates shown when a conflict is queued for the user.
-- **Logging.** iOS: `os.Logger` with subsystem `com.vegetals.mosaic`. Server: structured JSON
+- **Logging.** iOS: `os.Logger` with subsystem `app.mosaic-native.ios`. Server: structured JSON
   with request id, never payload content, never the sync key.
 - **Privacy.** No analytics, no tracking, no personal accounts: no email, name or password. The
   server sees a random hash, a ciphertext size and IPs (7-day retention). Declared in the privacy

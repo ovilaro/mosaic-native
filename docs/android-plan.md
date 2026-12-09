@@ -55,7 +55,7 @@ machines at once without touching the same files.
 | Toolchain | Gradle 9.5, AGP 9.3.1, Kotlin 2.4.20 | matches the sibling Flutter project's toolchain |
 | Sync | offline first, client in **M2** | `NoopSync` until then |
 | Conflicts | same queue + decision screen as iOS (`data-contract.md` §5.1); automatic cases by server `rev` | never auto-resolved |
-| Package | `com.vegetals.mosaic` | same id as iOS for store consistency |
+| Package | `app.mosaic_native.android` | Android ids cannot use hyphens, so this is not character-identical to the iOS bundle id |
 | Sharing | `FileProvider` + `ACTION_SEND` | covers as JPEG, text fallback |
 | Fonts | Inter bundled in `res/font` | brand consistency; Motion Expressiveness comes from shape/motion |
 
@@ -407,8 +407,8 @@ card. Cache lives in `cacheDir` (regenerable, excluded from backup).
 ### 8.6 Settings
 
 Appearance (theme + dynamic colour), Sync (M2), About (version, IGDB attribution, Open Library,
-AGPL, privacy), Data (export/import), Danger zone (delete all: tombstones every live item here
-and on every synced device; refused while conflicts are pending).
+AGPL, third-party licences, privacy), Data (export/import), Danger zone (delete all: tombstones
+every live item here and on every synced device; refused while conflicts are pending).
 
 ### 8.7 Accessibility
 
@@ -488,7 +488,8 @@ green lint + unit tests.
 
 Gradle 9.5/AGP/Kotlin, version catalog, four modules, Hilt wiring, `MosaicTheme` (brand + dynamic
 toggle stub), empty `NavHost`, CI workflow, `local.properties` → BuildConfig, `.gitignore` check,
-placeholder app icon from the Flutter art, `shared/` fixture access via a Gradle `sourceSets` copy.
+placeholder app icon from the Flutter art, `shared/fixtures` exposed to tests through a Gradle
+`sourceSets` `srcDir` (no checked-in copy).
 The applicationId is `app.mosaic_native.android`: Android IDs allow only letters, digits and
 underscores, so the iOS bundle id's hyphen cannot be reused verbatim.
 
@@ -556,9 +557,9 @@ Detail screen, status control, refresh date, story/metadata sections, share, del
 Full Settings, export/import, About, Danger zone, accessibility audit, retention copy.
 
 **Accept:** export → import round-trip into a fresh DB restores counts; the danger zone tombstones
-every live row (no hard delete); TalkBack pass; no hardcoded strings outside `strings.xml`; an
-opt-in live API test (`@Tag("live")`, disabled by default) exercises the IGDB and Open Library
-calls without CI secrets (parity row 27).
+every live row (no hard delete); TalkBack pass; licence acknowledgements render; no hardcoded
+strings outside `strings.xml`; an opt-in live API test (`@Tag("live")`, disabled by default)
+exercises the IGDB and Open Library calls without CI secrets (parity row 27).
 
 ### AND9 — Sync client (M2, 1–2 days)
 

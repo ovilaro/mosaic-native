@@ -104,19 +104,16 @@ Not all of these exist yet — they are the contract each scaffold phase must sa
 python3 shared/scripts/verify_contract.py
 
 # iOS (secrets first: XcodeGen only indexes files that exist)
-cd ios && ./scripts/generate-secrets.sh && xcodegen generate
+(cd ios && ./scripts/generate-secrets.sh && xcodegen generate)
 swift test --package-path ios/Packages/MosaicCore     # fast lane, macOS, no simulator
 xcodebuild -project ios/Mosaic.xcodeproj -scheme Mosaic \
   -destination 'platform=iOS Simulator,name=iPhone 16e' build
 
 # Android
-./gradlew :app:assembleDebug
-./gradlew testDebugUnitTest :app:lintDebug
+(cd android && ./gradlew :app:assembleDebug && ./gradlew testDebugUnitTest :app:lintDebug)
 
 # Server
-cd server && pnpm install
-pnpm typecheck && pnpm lint && pnpm test
-pnpm migrate && pnpm dev
+(cd server && pnpm install && pnpm typecheck && pnpm lint && pnpm test && pnpm migrate && pnpm dev)
 ```
 
 **Server work targets the private dev host** over an SSH tunnel (`docs/server-plan.md` §4.1):

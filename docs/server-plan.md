@@ -284,7 +284,8 @@ config.
 
 **Deliver:** multi-stage `Dockerfile` (distroless Node 22, non-root, read-only FS), `compose.prod.yaml`
 (postgres, migrate one-shot, api, caddy, tunnel sidecar), `Caddyfile` (timeouts, body cap, headers),
-pgBackRest WAL archiving + nightly dump, `k6/sync.js`, the six runbooks, status-page notes.
+pgBackRest WAL archiving + nightly dump, `/licenses` runtime dependency notices, `k6/sync.js`, the six
+runbooks, status-page notes.
 
 **Tests/checks:** image < 200 MB; `docker compose down && up` keeps data; **promotion drill**:
 restore the dev dump into a clean VPS-class host, switch the tunnel/dns, verify item counts, and log

@@ -72,10 +72,10 @@ changes because the grid is one leaf view (`CollectionGridView`).
 | Language mode | Swift 6 (`SWIFT_VERSION = 6.0`, complete concurrency) | core package is `Sendable` value types + one actor |
 | Devices | **iPhone only** (`TARGETED_DEVICE_FAMILY = 1`) | no iPad two-pane in v1; iPad runs in compatibility mode |
 | Persistence | **GRDB (SQLite)** with a canonical JSON payload column | see §5; chosen over SwiftData for Android parity |
-| Credentials | build-time generated `Secrets.swift` from `.env` | gitignored, template committed |
+| Credentials | build-time generated `Secrets.swift` from `.env` | gitignored; missing `.env` or a key fails the build |
 | Nav-label toggle | **dropped** | native tab bar always labels; replaces the Flutter setting |
 | UI fidelity | platform-native expression, shared IA: Liquid Glass on iOS, Material 3 Expressive on Android | deviations in §9.8 |
-| Bundle ID | `com.vegetals.mosaic` | matches the Flutter `package_rename_config`; change only if you want a new App Store record |
+| Bundle ID | `app.mosaic-native.ios` | tests use `app.mosaic-native.ios.tests`/`.uitests`; change only with a new App Store record |
 | App name | `Mosaic` | |
 | Licence | AGPL-3.0, `LICENSE` copied verbatim | required: it is a derivative work |
 | Localisation | English only, but all strings in one `Strings.swift` | keeps a later String Catalog migration cheap |
@@ -173,9 +173,8 @@ mosaic-native/
 
 `shared/` exists so the two native apps cannot drift: one DDL, one payload schema, one fixture
 set. A schema change is a single diff reviewed once, and each platform's tests read the same
-files. `MosaicCore` loads its test fixtures from `../../shared/fixtures` via a
-`#filePath`-relative path or an SPM resource copy — decide in IOS1 and document it in
-`AGENTS.md`.
+files. `MosaicCore` tests read them directly through a `#filePath` walk-up (`AGENTS.md` §7);
+the fixtures are never copied into the package.
 
 Why two targets instead of one: `MosaicCore` must not import SwiftUI/UIKit, so it builds and
 tests on macOS with `swift test` (seconds, no simulator). That is what lets subagents verify
@@ -601,7 +600,7 @@ Sections, in this order:
    - The 12-month retention sentence lives here permanently, and the 30-day warning appears when
      fewer than 30 days of inactivity remain.
 3. **About** — version, "Powered by IGDB" (required by IGDB's terms), Open Library attribution,
-   AGPL-3.0, privacy policy link.
+   AGPL-3.0, third-party licences (GRDB, Inter), privacy policy link.
 4. **Data** — Export collection (JSON, data only, never the key), Import via `.fileImporter`.
 5. **Danger zone** — Delete all items: tombstones every live item on this device — and on every
    synced device. The confirmation names both scopes and warns it cannot be undone; refused while
@@ -647,7 +646,7 @@ Fast lane (`swift test --package-path ios/Packages/MosaicCore`, no simulator):
 1. **Decoding fixtures** — read `shared/fixtures/api/*.json` through the package's fixture loader
    (never a copy). Assert IGDB game, OL search/work/edition parse, including `description` as
    String *and* as `{value}`, `first_sentence` as an object, `contributions` as `[String]` and as
-   `[{name}]`.
+   `[{name}]`, and that null/mixed array entries are dropped rather than failing the document.
 2. **Display derivation** — `name`, `shortDesc` (game with/without type+date; book with
    edition / without editions), `thumbURL`/`coverURL` (IGDB `thumb`→`thumb_2x`, OL `cover_i`,
    OL edition OLID, work-only → nil), `summary`.
@@ -721,6 +720,7 @@ The rule is project-wide (`AGENTS.md` §9): every phase ends with a one-paragrap
 
 | Phase | Concepts | Exercise |
 |---|---|---|
+| IOS0a | JSON Schema, SQL DDL, UUIDv5, fixture vectors | add a payload with a missing `display` member and prove `verify_contract.py` rejects it |
 | IOS0b | XcodeGen, SPM, asset catalogs, PrivacyInfo | build a throwaway `MasonryLayout` spike; measure `sizeThatFits` |
 | IOS1 | Codable, optional types, JSON quirks | make a fixture with `description` as string *and* object and make both decode |
 | IOS2 | SQL, migrations, indexes, observation | drop the unique index, insert a duplicate, restore it |
@@ -755,7 +755,7 @@ Deliver: `.env.example`; `ios/scripts/generate-secrets.sh`; `ios/scripts/bootstr
 compiling; asset catalog (palette, placeholders, sort SVGs, app icon, Inter);
 `Theme`/`Typography`/`CoverImage`/`MasonryLayout`/`CategoryRibbon`; simulator creation.
 
-Gate: `cd ios && ./scripts/generate-secrets.sh && xcodegen generate` →
+Gate: `(cd ios && ./scripts/generate-secrets.sh && xcodegen generate)` →
 `swift build --package-path ios/Packages/MosaicCore` →
 `xcodebuild -project ios/Mosaic.xcodeproj -scheme Mosaic -destination 'platform=iOS
 Simulator,name=iPhone 16e' build` all succeed. `MasonryLayout` has a snapshot-free unit test
@@ -776,14 +776,14 @@ Gate: tests 1–5 green. Malformed-payload tests pass without crashes.
 Deliver: `Store/AppDatabase.swift`, `ItemRepository.swift` + GRDB implementation,
 `Observation.swift`, `Settings/SettingsStore.swift`.
 
-Gate: tests 6–8, 12 green; `swift test` completes in < 10 s.
+Gate: tests 6, 7, 12 green; `swift test` completes in < 10 s.
 
 ### IOS3 — Networking (can start with IOS1's protocols)
 
 Deliver: `HTTPClient`, `RateLimiter`, `IGDBClient` + token actor, `OpenLibraryClient`,
 `SearchService`, `ImageLoader`.
 
-Gate: tests 9–11 green. No request is ever dropped; every request has a 10 s timeout; errors are
+Gate: tests 8–11 green. No request is ever dropped; every request has a 10 s timeout; errors are
 typed, never `fatalError`.
 
 ### IOS4 — App shell (needs IOS0b; wiring after IOS2/IOS3)
@@ -817,12 +817,13 @@ image stub succeeds) a file; delete pops and removes the row.
 
 ### IOS8 — Settings, About, export/import, accessibility polish
 
-Deliver: `Features/Settings/*`, export/import, danger zone (delete all), attribution, privacy
-manifest, optional zoom transition, haptics, accessibility audit.
+Deliver: `Features/Settings/*`, export/import, danger zone (delete all), attribution and
+third-party licence acknowledgements, privacy manifest, optional zoom transition, haptics,
+accessibility audit.
 
 Gate: export produces a file that imports into a fresh database with the same item count; the
 danger zone tombstones every live row (store test — no hard delete, empty collection); attribution
-links open; privacy manifest valid (`plutil`/Xcode report clean).
+and licence texts render; privacy manifest valid (`plutil`/Xcode report clean).
 
 ### IOS9 — QA and release readiness
 
@@ -903,7 +904,7 @@ Order of work overall: **iOS app → sync service → Android → hardening + pa
 
 ## 13. Definition of done
 
-- [ ] `cd ios && ./scripts/generate-secrets.sh && xcodegen generate` and a clean build from a fresh clone (after `cp .env.example .env`).
+- [ ] `(cd ios && ./scripts/generate-secrets.sh && xcodegen generate)` and a clean build from a fresh clone (after `cp .env.example .env`).
 - [ ] `swift test --package-path ios/Packages/MosaicCore` green, < 15 s.
 - [ ] `xcodebuild test -project ios/Mosaic.xcodeproj -scheme Mosaic` (unit + UI smoke) green on an `iPhone 16e` simulator (iOS 26+).
 - [ ] All 27 rows of [`parity.md`](parity.md) covered by a test or a manual QA step.
