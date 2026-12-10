@@ -331,7 +331,9 @@ Rules:
    but they consume neither quota: both the item and the byte quota count live rows only
    (`sync-service.md` §6–§7). The Settings danger zone ("Delete all items") is this rule applied
    to every live row — each gets `deleted_at = now`, `dirty = 1` — so with sync on it propagates
-   to every device, and it is refused while conflict decisions are pending.
+   to every device, and it is refused while conflict decisions are pending. Deleting **one** item
+   is never refused: its staged decision stays in the queue and is applied to the row afterwards,
+   including when the local side is now a tombstone. Only the bulk delete and key rotation wait.
 4. **Payloads merge by filling nulls**: `fillMissing(base, donor)` keeps every non-null `base`
    value and takes `donor`'s value for each key that `base` is missing or holds as `null`; when
    both sides hold an object under the same key it recurses. Arrays and scalars are taken whole

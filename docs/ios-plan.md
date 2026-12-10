@@ -305,8 +305,9 @@ Rules:
 
 The canonical DDL is `shared/schema.sql`, explained in
 [`data-contract.md`](data-contract.md) §4. iOS mirrors it in GRDB with the same column names and
-affinities; the first migration is `v1_initial` and the schema version lives in `PRAGMA
-user_version`.
+affinities; the first migration is `v1_initial`. GRDB records applied migrations in
+`grdb_migrations`, and every migration also stamps the contract's `PRAGMA user_version` marker
+(forward-only, so a change is always a new named migration).
 
 Rules:
 
@@ -314,15 +315,23 @@ Rules:
   `finished`), so export/import between platforms needs no mapping table.
 - **No duplicate items.** `(category, api_id)` is unique among live rows. Adding an apiId that
   exists only as a tombstone **resurrects that row** (clear `deleted_at`, update
-  `payload`/`status`/`modified_at`) instead of inserting a second row.
+  `payload`/`status`/`modified_at`) instead of inserting a second row. The payload wins, so the
+  detail state follows it: a book re-added from search goes back to `pending` and is fetched
+  again — a `.complete` flag must never outlive the work/edition it described.
 - **Delete is a soft delete** (`deleted_at = now`). Every read filters `deleted_at IS NULL`.
   Tombstones are never purged locally; only the sync service garbage-collects account data.
 - **No silent merges.** A dirty row meeting a newer remote row is staged for a decision
   (`data-contract.md` §5.1); the store never applies a conflicting remote version on its own.
   Staging is a store write like any other — the sync layer never writes the database directly.
+- **A corrupt row never takes a bucket down.** Bucket reads skip an unreadable row and log its id;
+  single-id reads and the export read (`allItems`) throw `StoreError.corruptRow`, so neither a
+  caller nor an export silently loses data (`parity.md` row 11).
+- **Observation is a throwing stream.** It yields a bucket immediately and again whenever that
+  bucket changes; a database failure finishes the stream with its error, so the view can show a
+  failure instead of keeping a frozen grid.
 - **Every content write sets `updated_at = now()` and marks the row `dirty = 1`**
   (`data-contract.md` §4); `updated_at` is sync metadata, distinct from the user-facing
-  `modified_at`.
+  `modified_at`. “Delete all” is refused while a staged conflict waits for a decision.
 - `payload` is the sync unit (see §5.5); the UI never reads it directly, only the decoded `Item`
   and its precomputed display snapshot.
 
@@ -408,7 +417,7 @@ ItemRepository (local SQLite, only writer)
 | `Models/OpenLibrary/*.swift` | search doc, editions, work, edition types, string-or-object variants |
 | `Store/AppDatabase.swift` | GRDB `DatabasePool`, `DatabaseMigrator`, queries |
 | `Store/ItemRepository.swift` | protocol + GRDB implementation (the only writer) |
-| `Store/Observation.swift` | `ValueObservation` → `AsyncStream<[Item]>` per bucket |
+| `Store/Observation.swift` | `ValueObservation` → `AsyncThrowingStream<[Item]>` per bucket |
 | `Sync/SyncProvider.swift` | protocol + `NoopSync` (what v1 runs) |
 | `Sync/MosaicSync.swift` | account, pairing, encryption, CAS retries, conflict staging (`data-contract.md` §5.1) |
 | `Settings/SettingsStore.swift` | theme, sort order, filters, recent searches (UserDefaults) |
@@ -654,10 +663,13 @@ Fast lane (`swift test --package-path ios/Packages/MosaicCore`, no simulator):
 4. **itemInfo** — order, `\n` joining, missing fields omitted, contributor roles.
 5. **Payload round-trip** — encode → decode → equal; unknown fields preserved; version bump
    rejects future versions gracefully.
-6. **Store** — insert/update/soft-delete/resurrect, unique constraint on `(category, apiId)`,
-   `allItems` excludes tombstones, sort permutations, category filter, bulk added-set,
-   `deleteAll` tombstones every live row (danger zone).
-7. **Migrations** — v1 creates the schema on a temp file; reopening is idempotent.
+6. **Store** — insert/update/soft-delete/resurrect (a re-added book returns to `pending`), unique
+   constraint on `(category, apiId)`, `allItems` excludes tombstones, sort permutations, category
+   filter, bulk added-set, every stored item has a non-empty `apiId`, an unreadable row is skipped
+   by buckets but fails the export read, `deleteAll` tombstones every live row (danger zone,
+   refused while a conflict is staged).
+7. **Migrations** — v1 creates the schema on a temp file; reopening is idempotent; GRDB records
+   `v1_initial` and `PRAGMA user_version` is the contract marker.
 8. **Query escaping** — `"`, `\`, newline stripped, empty result.
 9. **Rate limiter** — injected clock: second call waits (never drops); N calls respect the
    interval.
@@ -821,7 +833,8 @@ Deliver: `Features/Settings/*`, export/import, danger zone (delete all), attribu
 third-party licence acknowledgements, privacy manifest, optional zoom transition, haptics,
 accessibility audit.
 
-Gate: export produces a file that imports into a fresh database with the same item count; the
+Gate: export produces a file that imports into a fresh database with the same item count and
+refuses to run if any live row is unreadable (`StoreError.corruptRow`, never a silent gap); the
 danger zone tombstones every live row (store test — no hard delete, empty collection); attribution
 and licence texts render; privacy manifest valid (`plutil`/Xcode report clean).
 

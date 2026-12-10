@@ -7,10 +7,10 @@ Search IGDB and Open Library, add a game or book to *Not Started*, *In Progress*
 browse a masonry shelf of cover art, and keep everything on your device. Sync is opt-in: your
 collection is encrypted on the device before it is uploaded, and the server cannot read it.
 
-**Status:** the shared contract (**IOS0a**), the iOS scaffold (**IOS0b**) and the iOS models and
-payload (**IOS1**) are done; the app builds and the package's 27 tests pass. Next are **IOS2**
-(store) or **IOS3** (networking). **AND0** (Android) and **SER1** (sync service) have not started.
-The documents in [`docs/`](docs/) are the source of truth.
+**Status:** the shared contract (**IOS0a**), the iOS scaffold (**IOS0b**), the iOS models and
+payload (**IOS1**) and the local store (**IOS2**) are done; the app builds and the package's 50
+tests pass. Next is **IOS3** (networking). **AND0** (Android) and **SER1** (sync service) have not
+started. The documents in [`docs/`](docs/) are the source of truth.
 
 ---
 

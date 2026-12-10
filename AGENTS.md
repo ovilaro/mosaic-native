@@ -17,10 +17,10 @@ docs/     architecture, plans, ADRs, runbooks
 
 Phase IDs: `IOS*` iOS client, `AND*` Android client, `SER*` sync service, `M*` product milestones.
 
-Current state: **specifications complete, code not started.** Work begins with **IOS0a** (contract
-artefacts in `shared/`), then iOS **IOS0b** and Android **AND0** in parallel; the server starts at
-**SER1** against the private dev host. Do not assume a file exists because a plan names it.
-Current phase and next action: [`docs/STATUS.md`](docs/STATUS.md).
+Current state: **IOS0a–IOS2 are done** — contract artefacts, iOS scaffold, models/payload and the
+GRDB store — and the next task is **IOS3** (networking). The Android app and the sync service have
+not started. [`docs/STATUS.md`](docs/STATUS.md) is the authority for the current phase and next
+action; keep this summary in step with it. Do not assume a file exists because a plan names it.
 
 iOS work requires macOS; `android/` and `server/` are cross-platform. The repository is
 LF-normalised (`.gitattributes`) because it is edited from both macOS and Windows.
@@ -57,9 +57,10 @@ is worse than a missing feature.
   exception is the gitignored `.machine/<hostname>.md`.
 - **Signing is machine-local.** A team ID and provisioning profile belong in the gitignored
   `ios/Local.xcconfig`, never in `project.yml`, a commit or a log.
-- **Keep `README.md` honest.** Whenever a change alters what exists, what is next, or how something
-  is built, update the status line and every affected README section in the same change. A stale
-  README is a bug, not documentation debt.
+- **Keep `README.md` and `AGENTS.md` honest.** Whenever a change alters what exists, what is next,
+  or how something is built, update the README status line and every affected section **and** this
+  file's “Current state” paragraph, ownership table and command examples in the same change. A
+  stale status line is a bug, not documentation debt.
 - **Track third-party licences.** Every dependency, bundled asset or infrastructure component
   updates `docs/licenses.md` (component, version, licence, where it is included) in the same
   change. Runtime components ship their licence text; nothing incompatible with AGPL-3.0
@@ -190,8 +191,9 @@ Never commit it, never quote it in `docs/`, code, tests or commit messages.
 - [ ] Fixtures and tests updated together; all affected suites green.
 - [ ] No secret, hostname or absolute path added.
 - [ ] No generated file edited by hand.
-- [ ] `README.md` matches the repository — status line, layout and claims — not the plan; it was
-      updated if the change altered what exists, what is next, or how it is built.
+- [ ] `README.md` and `AGENTS.md` match the repository — status/current state, layout, commands and
+      claims — not the plan; both updated if the change altered what exists, what is next, or how
+      it is built.
 - [ ] `docs/licenses.md` updated for every new dependency or bundled asset, with a compatible
       licence and where it is included.
 - [ ] The phase ends with a learning note in `docs/learning/<PHASE>.md` (for example `IOS1.md`,

@@ -1,6 +1,6 @@
 # Status
 
-Last updated: **2026-12-09**
+Last updated: **2026-12-10**
 
 **Phase IDs**
 
@@ -13,26 +13,27 @@ Last updated: **2026-12-09**
 
 ## Where the project is
 
-**IOS1 is done: models, payload, display and identity are in `MosaicCore`.** The package now has
-the canonical envelope (`ItemPayload` over a verbatim `JSONValue` tree), typed IGDB/Open Library
-models for both JSON quirks, §1.1 display derivation, `Item` and deterministic UUIDv5 ids. The
-fast lane is green with **27 tests**, including the first client execution of `shared/fixtures`
-(read directly through a `#filePath` walk-up, never copied) — that closes the last IOS0a
-client-stub line on iOS. The shared verifier is green (19 JSON files, 10 merge cases). No feature
-screens yet, and no Android or server application code.
+**IOS2 is done: the GRDB store, repository, bucket observation and settings are in `MosaicCore`.**
+The package now mirrors `shared/schema.sql` in a `v1_initial` migration, owns the database through
+one actor (`ItemRepository`), resurrects tombstones instead of duplicating rows, filters and sorts
+in SQL, exposes `ValueObservation` as a per-bucket `AsyncThrowingStream`, and persists theme/order/
+filters/recent searches in `SettingsStore`. The fast lane is green with **50 tests** (tests 6, 7
+and 12 of `ios-plan.md` §10 included) and runs in about **1.3 s** warm. The shared verifier is
+green (19 JSON files, 10 merge cases). No feature screens yet, and no Android or server application
+code.
 
 ## Next action
 
-**IOS2 — store** or **IOS3 — networking** on iOS; they can start in either order from IOS1's
-protocols and do not touch the same files. **AND1** waits for AND0; **SER1** needs Node 22 + pnpm
-and the dev host.
+**IOS3 — networking** on iOS: `HTTPClient`, `RateLimiter`, the IGDB/Open Library clients,
+`SearchService` and `ImageLoader`, with tests 8–11. **AND1** waits for AND0; **SER1** needs Node 22
+and pnpm on the dev host.
 
 ## Tracks
 
 | Track | Plan | Next task | Blocked by |
 |---|---|---|---|
 | Contract | `docs/data-contract.md` | — **IOS0a done**: schema, payload schema, fixtures, verifier | — |
-| iOS | `docs/ios-plan.md` §11 | **IOS2/IOS3** — store, networking (either order) | IOS1 (done) |
+| iOS | `docs/ios-plan.md` §11 | **IOS3** — networking (IOS2 store done) | IOS1 (done) |
 | Android | `docs/android-plan.md` §12 | **AND0** — Gradle, modules, theme, CI | nothing (AND1 needs IOS0a, done) |
 | Sync service | `docs/server-plan.md` §7 | **SER1** — scaffold, Postgres, health endpoints on the dev host | Node 22 + pnpm on a laptop; dev host with Docker |
 
