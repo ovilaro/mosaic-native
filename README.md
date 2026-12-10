@@ -8,10 +8,11 @@ browse a masonry shelf of cover art, and keep everything on your device. Sync is
 collection is encrypted on the device before it is uploaded, and the server cannot read it.
 
 **Status:** the shared contract (**IOS0a**), the iOS scaffold (**IOS0b**), the iOS models and
-payload (**IOS1**), the local store (**IOS2**), the network layer (**IOS3**) and the app shell
-(**IOS4**) are done; the app builds, the package's 76 tests pass and the shell's 9 app tests pass.
-Next is **IOS5** (collection grid). **AND0** (Android) and **SER1** (sync service) have not
-started. The documents in [`docs/`](docs/) are the source of truth.
+payload (**IOS1**), the local store (**IOS2**), the network layer (**IOS3**), the app shell
+(**IOS4**) and the collection shelf (**IOS5**) are done. The app builds, the package's 76 tests
+pass, and the iOS app passes 13 unit tests and 7 UI tests on a physical iPhone. Next is **IOS6**
+(search). **AND0** (Android) and **SER1** (sync service) have not started. The documents in
+[`docs/`](docs/) are the source of truth.
 
 ---
 

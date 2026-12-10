@@ -25,7 +25,7 @@ struct CoverImage: View {
             }
         }
         .clipShape(.rect(cornerRadius: Color.mosaicCornerRadius))
-        .accessibilityLabel(url == nil ? "No cover" : "Cover")
+        .accessibilityLabel(url == nil ? Strings.noCover : Strings.cover)
     }
 
     private var placeholder: some View {

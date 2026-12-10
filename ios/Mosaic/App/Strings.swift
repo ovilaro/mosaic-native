@@ -41,6 +41,38 @@ enum Strings {
     // Collection
     static let emptyTitle = "Nothing here yet"
     static let emptyDescription = "Games and books you add will appear on this shelf."
+    static let filteredEmptyTitle = "Nothing matches your filters"
+    static let filteredEmptyDescription =
+        "Turn a category back on to see the rest of this shelf."
+    static let clearFilters = "Clear Filters"
+    static let addItem = "Add a Game or Book"
+    static let collectionErrorTitle = "This shelf couldn't load"
+    static let collectionErrorMessage = """
+        Something went wrong while reading your collection. Your items are safe on \
+        this device; try again.
+        """
+
+    // Collection toolbar
+    static let sort = "Sort"
+    static let filterCategories = "Categories to show"
+    static let filterActive = "Filter active"
+    static let done = "Done"
+    static let selected = "Selected"
+    static let notSelected = "Not selected"
+
+    // Covers
+    static let cover = "Cover"
+    static let noCover = "No cover"
+
+    // Search (IOS6 replaces the placeholder copy)
+    static let searchTitle = "Search"
+
+    static func searchPlaceholder(_ status: String) -> String {
+        """
+        Searching IGDB and Open Library arrives with the next update. Anything you \
+        add will go to \(status).
+        """
+    }
 
     // Settings
     static let appearance = "Appearance"

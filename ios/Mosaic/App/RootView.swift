@@ -2,8 +2,8 @@ import MosaicCore
 import SwiftUI
 
 /// The IOS4 shell: four tabs, each status tab owning its `NavigationStack`.
-/// IOS5 replaces the empty states with the real masonry grid; IOS8 expands
-/// Settings. The theme preference is applied here so every tab follows it.
+/// IOS5 fills the three status tabs with `CollectionView`; IOS8 expands Settings.
+/// The theme preference is applied here so every tab follows it.
 struct RootView: View {
     @Environment(AppEnvironment.self) private var app
     @State private var selection: AppTab = .bucket(.notStarted)
@@ -25,12 +25,7 @@ struct RootView: View {
 
     private func bucket(_ status: ItemStatus, symbol: String) -> some View {
         NavigationStack {
-            ContentUnavailableView(
-                Strings.emptyTitle,
-                systemImage: "square.stack.3d.up",
-                description: Text(Strings.emptyDescription)
-            )
-            .navigationTitle(Strings.statusTitle(status))
+            CollectionView(status: status, repository: app.repository)
         }
         .tag(AppTab.bucket(status))
         .tabItem {

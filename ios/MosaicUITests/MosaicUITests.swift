@@ -1,6 +1,10 @@
 import XCTest
 
+@MainActor
 final class MosaicUITests: XCTestCase {
+    /// The three Not Started cards, in added-ascending order.
+    private let notStartedIDs = ["uitest-game-1", "uitest-book-1", "uitest-game-2"]
+
     override func setUpWithError() throws {
         continueAfterFailure = false
     }
@@ -41,5 +45,181 @@ final class MosaicUITests: XCTestCase {
             app.staticTexts["Mosaic couldn't start"].waitForExistence(timeout: 10)
         )
         XCTAssertTrue(app.buttons["Try Again"].exists)
+    }
+
+    // MARK: Collection (IOS5)
+
+    /// Seeded shelf: the default added-ascending order leads with the oldest card,
+    /// and choosing another order re-scopes the observation.
+    func testSeededShelfOrdersCardsByTheChosenSort() {
+        let app = seededApp()
+        app.launch()
+
+        XCTAssertTrue(
+            card("uitest-game-1", in: app).waitForExistence(timeout: 20),
+            "The seeded shelf did not appear"
+        )
+        XCTAssertEqual(topLeftCard(in: app, ids: notStartedIDs), "uitest-game-1")
+
+        app.buttons["collection.sort"].tap()
+        let addedDescending = app.buttons["Sort by date added descending"]
+        XCTAssertTrue(addedDescending.waitForExistence(timeout: 5))
+        addedDescending.tap()
+
+        XCTAssertTrue(
+            waitForTopLeft("uitest-game-2", in: app),
+            "Added-descending should lead with the newest card"
+        )
+
+        app.buttons["collection.sort"].tap()
+        let modifiedDescending = app.buttons["Sort by date modified descending"]
+        XCTAssertTrue(modifiedDescending.waitForExistence(timeout: 5))
+        modifiedDescending.tap()
+
+        XCTAssertTrue(
+            waitForTopLeft("uitest-book-1", in: app),
+            "Modified-descending should lead with the refreshed card"
+        )
+    }
+
+    /// Filters are shared by the three shelves; turning both categories off is a
+    /// filtered-empty state, not an empty collection, and "Clear Filters" restores.
+    func testFilterSheetHidesCategoriesAndCanBeCleared() {
+        let app = seededApp()
+        app.launch()
+
+        XCTAssertTrue(card("uitest-game-1", in: app).waitForExistence(timeout: 20))
+
+        app.buttons["collection.filter"].tap()
+        let books = app.buttons["filter.book"]
+        XCTAssertTrue(books.waitForExistence(timeout: 5))
+        books.tap()
+        app.buttons["filter.done"].tap()
+
+        XCTAssertTrue(waitUntilGone(card("uitest-book-1", in: app)))
+        XCTAssertTrue(card("uitest-game-1", in: app).isHittable)
+
+        app.buttons["collection.filter"].tap()
+        let games = app.buttons["filter.game"]
+        XCTAssertTrue(games.waitForExistence(timeout: 5))
+        games.tap()
+        app.buttons["filter.done"].tap()
+
+        XCTAssertTrue(
+            app.staticTexts["Nothing matches your filters"].waitForExistence(timeout: 5)
+        )
+        let clear = app.buttons["collection.clearFilters"]
+        XCTAssertTrue(clear.exists)
+        clear.tap()
+
+        XCTAssertTrue(card("uitest-game-1", in: app).waitForExistence(timeout: 5))
+        XCTAssertTrue(card("uitest-book-1", in: app).exists)
+    }
+
+    /// Each tab observes only its own status bucket (parity.md row 8).
+    func testEachStatusTabObservesOnlyItsOwnBucket() {
+        let app = seededApp()
+        app.launch()
+
+        XCTAssertTrue(card("uitest-game-1", in: app).waitForExistence(timeout: 20))
+
+        app.tabBars.buttons["In Progress"].tap()
+        let inProgress = card("uitest-book-2", in: app)
+        XCTAssertTrue(inProgress.waitForExistence(timeout: 5))
+        XCTAssertTrue(inProgress.isHittable)
+        XCTAssertFalse(card("uitest-game-1", in: app).isHittable)
+
+        app.tabBars.buttons["Finished"].tap()
+        XCTAssertTrue(card("uitest-game-3", in: app).waitForExistence(timeout: 5))
+    }
+
+    /// An empty collection shows the real empty state, and `+` routes to search.
+    func testAnEmptyShelfOffersSearchAndThePlusButtonRoutes() {
+        let app = XCUIApplication()
+        app.launchArguments = [AppArgument.uiTestDatabase]
+        app.launch()
+
+        XCTAssertTrue(
+            app.staticTexts["Nothing here yet"].waitForExistence(timeout: 20)
+        )
+        XCTAssertTrue(app.buttons["collection.addFromEmpty"].exists)
+
+        app.buttons["collection.add"].tap()
+        XCTAssertTrue(app.navigationBars["Search"].waitForExistence(timeout: 5))
+    }
+
+    /// Cards carry one VoiceOver element with the name and category, and the name
+    /// overlay still renders at the largest accessibility text size.
+    func testSeededCardsStayLegibleAtAccessibilityXXXL() {
+        let app = seededApp()
+        app.launchArguments += [
+            "-UIPreferredContentSizeCategoryName",
+            "UICTContentSizeCategoryAccessibilityXXXL",
+        ]
+        app.launch()
+
+        let card = card("uitest-game-1", in: app)
+        XCTAssertTrue(card.waitForExistence(timeout: 20))
+        XCTAssertTrue(card.label.contains("Hollow Knight"))
+        XCTAssertTrue(card.label.contains("Game"))
+        XCTAssertGreaterThan(card.frame.height, card.frame.width)
+    }
+
+    // MARK: Helpers
+
+    private enum AppArgument {
+        static let uiTestDatabase = "-uiTestDatabase"
+        static let uiTestSeed = "-uiTestSeed"
+    }
+
+    /// A throwaway store plus the deterministic seed (`UITestSupport.swift`). Both
+    /// arguments exist only in debug builds.
+    private func seededApp() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = [AppArgument.uiTestDatabase, AppArgument.uiTestSeed]
+        return app
+    }
+
+    private func card(_ apiID: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)["collection.item.\(apiID)"]
+    }
+
+    /// The card nearest the top-left corner: the masonry places items in row order,
+    /// so this is the first element of the current sort.
+    private func topLeftCard(in app: XCUIApplication, ids: [String]) -> String? {
+        let frames = ids.compactMap { id -> (String, CGRect)? in
+            let element = card(id, in: app)
+            guard element.exists, !element.frame.isEmpty else { return nil }
+            return (id, element.frame)
+        }
+
+        return frames.min { lhs, rhs in
+            if abs(lhs.1.minY - rhs.1.minY) > 8 {
+                return lhs.1.minY < rhs.1.minY
+            }
+            return lhs.1.minX < rhs.1.minX
+        }?.0
+    }
+
+    private func waitForTopLeft(
+        _ id: String,
+        in app: XCUIApplication,
+        timeout: TimeInterval = 5
+    ) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        repeat {
+            if topLeftCard(in: app, ids: notStartedIDs) == id { return true }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        } while Date() < deadline
+        return false
+    }
+
+    private func waitUntilGone(_ element: XCUIElement, timeout: TimeInterval = 5) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        repeat {
+            if !element.exists { return true }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        } while Date() < deadline
+        return false
     }
 }

@@ -29,4 +29,19 @@ extension Color {
 
     /// The 12 pt radius used by covers and cards.
     static let mosaicCornerRadius: CGFloat = 12
+
+    /// The name overlay scrim from the Flutter card: `#21252999`, a solid colour,
+    /// never glass (docs/ios-plan.md §9.4).
+    static let mosaicCoverScrim = Color(
+        red: 33.0 / 255.0,
+        green: 37.0 / 255.0,
+        blue: 41.0 / 255.0
+    ).opacity(0.6)
+
+    /// `#DDDDDD`, kept above 3:1 against the scrim (docs/ios-plan.md §9.1).
+    static let mosaicCoverText = Color(
+        red: 221.0 / 255.0,
+        green: 221.0 / 255.0,
+        blue: 221.0 / 255.0
+    )
 }

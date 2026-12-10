@@ -571,6 +571,7 @@ Use the system glass APIs (iOS 26) rather than re-implementing blur:
 - Bottom content inset clears the floating tab bar (measure, don't hardcode 88 pt).
 - Banners above the grid: the 30-day "server copy will be deleted" warning (if sync is connected)
   and, when conflicts are pending, "N items need your decision", which opens the decision screen.
+  Both cover sync-derived state, so they land with IOS10 — the IOS5 shelf ships without them.
 
 ### 9.5 Search
 
@@ -716,8 +717,10 @@ Rules for every phase:
 
 - One agent per phase. Inside a phase, split by file: **never two agents in the same file.**
 - The orchestrator alone owns `ios/project.yml`, `ios/Packages/MosaicCore/Package.swift`, the
-  root `.gitignore`/`AGENTS.md`/`README.md`, everything under `shared/`, and
-  `ios/Mosaic/App/{MosaicApp,AppEnvironment,RootView,Strings}.swift`.
+  root `.gitignore`/`AGENTS.md`/`README.md`, everything under `shared/`, and the app's
+  composition files `ios/Mosaic/App/{MosaicApp,AppEnvironment,RootView,Strings}.swift`. Feature
+  phases need those files for routing and copy: the orchestrator lands those edits (or is the
+  only writer while the phase runs), so two phases never edit the same file.
 - Never edit generated files (`ios/Mosaic.xcodeproj`, `ios/Mosaic/Info.plist`,
   `ios/Mosaic/Generated/Secrets.swift`, `Package.resolved` — regenerate it with
   `swift package resolve`, never by hand).

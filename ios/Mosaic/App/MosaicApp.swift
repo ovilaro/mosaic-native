@@ -39,7 +39,11 @@ struct MosaicApp: App {
         guard case .loading = phase else { return }
 
         do {
-            phase = .ready(try AppEnvironment.live())
+            let environment = try AppEnvironment.live()
+            #if DEBUG
+            await environment.prepareForUITests()
+            #endif
+            phase = .ready(environment)
         } catch {
             // Domain and code only: the message can name the user's filesystem.
             let failure = error as NSError

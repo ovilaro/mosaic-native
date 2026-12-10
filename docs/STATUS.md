@@ -13,28 +13,28 @@ Last updated: **2026-12-10**
 
 ## Where the project is
 
-**IOS4 is done: the app boots through one composition root.** `AppEnvironment` wires the GRDB
-store, repository, settings, IGDB/Open Library clients, search and image loader; `MosaicApp`
-renders `loading → ready | failed` with a Retry screen and a debug `-mosaicDatabasePath` override;
-`RootView` has four tabs (three bucket `NavigationStack`s plus Settings), and the theme preference
-drives `preferredColorScheme`. All user-facing copy lives in `Strings.swift`. The fast lane is
-green with **76 tests**; `xcodebuild test` passes 7 app unit tests and 2 UI tests (four working
-tabs; an unopenable database shows the failure screen instead of crashing). The shared verifier is
-green (19 JSON files, 10 merge cases). No collection/search/detail screens yet, and no Android or
-server application code.
+**IOS5 is done: the collection feature.** `CollectionView` renders each status bucket as a masonry
+shelf bound to the repository's scoped observation; a sort `Menu` (four orders with the ported SVG
+glyphs), a filter sheet that tints the toolbar while active, real empty and filtered-empty states,
+and `+` routing that carries the tab's target status into the search destination. Cards are solid
+covers with the category ribbon, a scalable name overlay and one VoiceOver label each. A debug-only
+seed (`-uiTestSeed`) drives UI tests for order, filters, per-bucket observation and Accessibility
+XXXL. The fast lane is green with **76 tests**; `xcodebuild test` on the paired iPhone passes
+**13 app unit tests and 7 UI tests**. The shared verifier is green (19 JSON files, 10 merge cases).
+No search or detail screens yet (IOS6/IOS7), and no Android or server application code.
 
 ## Next action
 
-**IOS5 — collection feature** on iOS: the masonry grid, sort menu, filter sheet, empty states and
-`+` routing, bound to the repository's bucket observation. **AND1** waits for AND0; **SER1** needs
-Node 22 and pnpm on the dev host.
+**IOS6 — search feature** on iOS: `Features/Search/*`, replacing the IOS5 search placeholder with
+the debounced concurrent IGDB/Open Library search, scopes, recents, paging and add/remove. **AND1**
+waits for AND0; **SER1** needs Node 22 and pnpm on the dev host.
 
 ## Tracks
 
 | Track | Plan | Next task | Blocked by |
 |---|---|---|---|
 | Contract | `docs/data-contract.md` | — **IOS0a done**: schema, payload schema, fixtures, verifier | — |
-| iOS | `docs/ios-plan.md` §11 | **IOS5** — collection feature (IOS4 shell done) | IOS2 (done) |
+| iOS | `docs/ios-plan.md` §11 | **IOS6** — search feature (IOS5 collection done) | IOS3 (done) |
 | Android | `docs/android-plan.md` §12 | **AND0** — Gradle, modules, theme, CI | nothing (AND1 needs IOS0a, done) |
 | Sync service | `docs/server-plan.md` §7 | **SER1** — scaffold, Postgres, health endpoints on the dev host | Node 22 + pnpm on a laptop; dev host with Docker |
 

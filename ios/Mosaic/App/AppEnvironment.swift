@@ -45,12 +45,21 @@ final class AppEnvironment {
 
     /// The real entry point. A debug build may point the store elsewhere with
     /// `-mosaicDatabasePath <path>`; that is how the failure path is exercised
-    /// without touching the user's collection.
+    /// without touching the user's collection. A UI test run also gets a wiped
+    /// settings suite, so sort order and filters never leak between launches.
     static func live(
         arguments: [String] = ProcessInfo.processInfo.arguments,
         defaults: UserDefaults = .standard
     ) throws -> AppEnvironment {
-        try AppEnvironment(
+        #if DEBUG
+        if arguments.contains(uiTestDatabaseArgument) {
+            return try AppEnvironment(
+                databaseURL: try databaseURL(arguments: arguments),
+                defaults: uiTestDefaults()
+            )
+        }
+        #endif
+        return try AppEnvironment(
             databaseURL: try databaseURL(arguments: arguments),
             defaults: defaults
         )
@@ -61,6 +70,10 @@ final class AppEnvironment {
         if let flag = arguments.firstIndex(of: "-mosaicDatabasePath"),
            arguments.indices.contains(flag + 1) {
             return URL(fileURLWithPath: arguments[flag + 1])
+        }
+        // UI tests get a throwaway store, wiped on every launch.
+        if arguments.contains(uiTestDatabaseArgument) {
+            return try uiTestDatabaseURL()
         }
         #endif
         return try defaultDatabaseURL()

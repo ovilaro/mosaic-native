@@ -7,7 +7,7 @@ struct CategoryRibbon: View {
     let category: ItemCategory
 
     var body: some View {
-        Image(systemName: symbol)
+        Image(systemName: category.symbolName)
             .font(.caption2.weight(.bold))
             .foregroundStyle(.white)
             .padding(4)
@@ -15,9 +15,13 @@ struct CategoryRibbon: View {
             .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 8))
             .accessibilityLabel(Strings.categoryName(category))
     }
+}
 
-    private var symbol: String {
-        switch category {
+extension ItemCategory {
+    /// The symbol shared by the ribbon, the filter cards and search rows
+    /// (docs/ios-plan.md §7.1).
+    var symbolName: String {
+        switch self {
         case .game: "gamecontroller.fill"
         case .book: "book.closed.fill"
         }
