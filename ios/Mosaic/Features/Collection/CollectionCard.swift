@@ -27,7 +27,6 @@ struct CollectionCard: View {
         .clipShape(.rect(cornerRadius: Color.mosaicCornerRadius))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityDescription)
-        .accessibilityIdentifier("collection.item.\(item.apiId)")
     }
 
     /// Name, category and the short description; the cover itself is decorative,

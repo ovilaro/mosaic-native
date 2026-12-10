@@ -26,7 +26,7 @@ final class SearchViewModelTests: XCTestCase {
         )
 
         model.query = "celeste"
-        var ready = await waitUntil { !model.isSearching && model.results.count == 1 }
+        let ready = await waitUntil { !model.isSearching && model.results.count == 1 }
         XCTAssertTrue(ready)
 
         model.query = "   "

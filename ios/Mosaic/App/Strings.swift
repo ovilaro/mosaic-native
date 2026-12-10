@@ -64,6 +64,40 @@ enum Strings {
     static let cover = "Cover"
     static let noCover = "No cover"
 
+    // Detail (IOS7)
+    static let itemDetailTitle = "Item"
+    static let status = "Status"
+    static let refreshDate = "Refresh Date"
+    static let refreshDateInfoLabel = "About Refresh Date"
+    static let refreshDateInfo = """
+        This updates the modification date to now, so the item moves to the top \
+        when you sort by date modified. The item's content does not change.
+        """
+    static let loadingDetails = "Loading details…"
+    static let detailLoadFailed = "Couldn't load the details."
+    static let detailReadFailedTitle = "This item couldn't load"
+    static let detailReadFailedMessage = """
+        Your collection is safe on this device. Try again, and if it keeps \
+        happening, restart the app.
+        """
+    static let itemMissingTitle = "This item is no longer here"
+    static let itemMissingMessage = "It may have been deleted on another device."
+    static let deleteItem = "Delete Item"
+    static let deleteTitle = "Delete this item?"
+    static let delete = "Delete"
+    static let deleteFailedTitle = "Couldn't delete that item"
+    static let deleteFailedMessage =
+        "The item is still in your collection. Please try again."
+    static let statusFailedTitle = "Couldn't change the status"
+    static let statusFailedMessage = "The status was not changed. Please try again."
+    static let refreshFailedTitle = "Couldn't refresh the date"
+    static let refreshFailedMessage = "The date was not changed. Please try again."
+    static let share = "Share"
+
+    static func deleteMessage(_ name: String) -> String {
+        "This removes \(name) from your collection on this device."
+    }
+
     // Search (IOS6)
     static let searchTitle = "Search"
     static let searchPrompt = "Search games and books"

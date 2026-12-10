@@ -412,6 +412,7 @@ ItemRepository (local SQLite, only writer)
 | `Models/Item+Display.swift` | `name`, `shortDesc`, `thumbURL`, `coverURL`, `summary`, `storyInfo`, `itemInfo` |
 | `Models/Payload.swift` | `ItemPayload`, `BookContent`, `DisplaySnapshot`, `PayloadError`, encode/decode |
 | `Models/ItemID.swift` | deterministic `UUIDv5(category:apiId)` |
+| `Models/Detail.swift` | `DetailNeeds`; applying fetched work/edition to a payload and recomputing `display` |
 | `Models/JSONValue.swift` | verbatim JSON tree so unknown upstream fields survive |
 | `Models/IGDB/*.swift` | `IgdbGame`, `IgdbCover`, `IgdbGameType`, `IgdbNamed` (Codable, snake_case keys) |
 | `Models/OpenLibrary/*.swift` | search doc, editions, work, edition types, string-or-object variants |
@@ -426,6 +427,7 @@ ItemRepository (local SQLite, only writer)
 | `Networking/IGDBClient.swift` | OAuth token actor + games search |
 | `Networking/OpenLibraryClient.swift` | search + work + edition details |
 | `Networking/SearchService.swift` | concurrent fan-out, interleave, dedupe, pagination, partial errors |
+| `Networking/DetailService.swift` | concurrent Open Library work + first-edition fan-out (`BookDetailFetching`) |
 | `Networking/ImageLoader.swift` | `URLCache` + downsampling, async bytes |
 | `Secrets` | the app's generated `Secrets.swift` (build fails when generation is skipped) |
 
@@ -593,8 +595,11 @@ Use the system glass APIs (iOS 26) rather than re-implementing blur:
 - Metadata table: two columns (1:2), hairline separators, 8 pt padding, insertion order from
   (`data-contract` §1.1) preserved.
 - Delete: `.confirmationDialog` with a destructive role; pop on success.
-- Share: `Transferable` writes `Mosaic-<name>.jpg` (cover downsampled to 1200 px) plus a `.txt`
-  (name, `shortDesc`, summary, URL). Image timeout 10 s → text-only. Never `nil`, never a crash.
+- Share: the screen prefetches the cover (10 s timeout, downsampled to a 1200 px JPEG) so the
+  share sheet's export never touches the network; `ShareLink` then offers a `.txt` plus `.jpg`
+  when the prefetch succeeded and text only otherwise. The `.txt` carries name, `shortDesc`,
+  summary, and the Open Library page for a book (the stored IGDB object has no page URL, so a
+  game's text omits it). Never `nil`, never a crash.
 
 ### 9.7 Settings and the sync screens
 
@@ -696,8 +701,9 @@ Sync layer (IOS10, against the local server in compose):
 
 UI layer (`xcodebuild test`, simulator):
 
-14. `MosaicTests`: view-model state machines (empty → loading → results/error, retry, paging
-    append, added-set toggling) with a fake repository.
+14. `MosaicTests`: view-model state machines (search: empty → loading → results/error, retry,
+    paging append, added-set toggling; detail: pending → complete, failed → retry, action
+    failures) and `ItemShare` text/file fallbacks, with fake repositories and services.
 15. `MosaicUITests`: one smoke test — launch, switch all 4 tabs, open Settings, toggle theme,
     relaunch with `-uiTestSeed` and confirm one seeded card opens the detail screen.
 16. Opt-in exit test `LiveAPITests` (`MOSAIC_LIVE_API=1`): auth + one IGDB search + one OL

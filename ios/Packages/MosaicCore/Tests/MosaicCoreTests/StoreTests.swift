@@ -245,6 +245,25 @@ struct StoreTests {
         }
     }
 
+    @Test("a failed detail fetch changes detail_state without moving modified_at")
+    func failedDetailKeepsModifiedDate() async throws {
+        let (_, repository) = try makeStore()
+        let item = try await repository.add(
+            try StoreFixtures.dune(),
+            status: .notStarted,
+            now: date(1_000)
+        )
+
+        try await repository.setDetailState(id: item.id, state: .failed, now: date(2_000))
+
+        let updated = try #require(try await repository.item(id: item.id))
+        #expect(updated.detailState == .failed)
+        // The user-facing date did not move: only a real content change does.
+        #expect(updated.modifiedAt == date(1_000))
+        #expect(updated.updatedAt == date(2_000))
+        #expect(updated.dirty)
+    }
+
     @Test("soft delete hides the row; re-adding resurrects the same row")
     func deleteAndResurrect() async throws {
         let (database, repository) = try makeStore()

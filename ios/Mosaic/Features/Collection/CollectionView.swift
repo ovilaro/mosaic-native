@@ -15,6 +15,8 @@ struct CollectionView: View {
 
     private let repository: any ItemRepository
     private let searchService: any SearchProviding
+    private let details: any BookDetailFetching
+    private let images: any ImageLoading
     private let gridPadding: CGFloat = 12
     private let gridSpacing: CGFloat = 10
 
@@ -22,10 +24,14 @@ struct CollectionView: View {
     init(
         status: ItemStatus,
         repository: any ItemRepository,
-        searchService: any SearchProviding
+        searchService: any SearchProviding,
+        details: any BookDetailFetching,
+        images: any ImageLoading
     ) {
         self.repository = repository
         self.searchService = searchService
+        self.details = details
+        self.images = images
         _viewModel = State(
             initialValue: CollectionViewModel(status: status, repository: repository)
         )
@@ -125,7 +131,20 @@ struct CollectionView: View {
                 itemSpacing: gridSpacing
             ) {
                 ForEach(items) { item in
-                    CollectionCard(item: item)
+                    NavigationLink {
+                        DetailView(
+                            itemID: item.id,
+                            repository: repository,
+                            details: details,
+                            images: images
+                        )
+                    } label: {
+                        CollectionCard(item: item)
+                    }
+                    .buttonStyle(.plain)
+                    // The link is the card's accessibility element; keeping one
+                    // identifier makes the shelf tappable and inspectable.
+                    .accessibilityIdentifier("collection.item.\(item.apiId)")
                 }
             }
             .padding(.horizontal, gridPadding)

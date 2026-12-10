@@ -53,6 +53,10 @@ struct CollectionStubRepository: ItemRepository {
         throw CollectionStubError.unimplemented
     }
 
+    func setDetailState(id: UUID, state: DetailState, now: Date) async throws {
+        throw CollectionStubError.unimplemented
+    }
+
     func touch(id: UUID, now: Date) async throws {
         throw CollectionStubError.unimplemented
     }

@@ -28,7 +28,9 @@ struct RootView: View {
             CollectionView(
                 status: status,
                 repository: app.repository,
-                searchService: app.search
+                searchService: app.search,
+                details: app.details,
+                images: app.images
             )
         }
         .tag(AppTab.bucket(status))

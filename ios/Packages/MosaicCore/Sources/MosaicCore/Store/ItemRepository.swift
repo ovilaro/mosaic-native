@@ -51,6 +51,10 @@ public protocol ItemRepository: Sendable {
         now: Date
     ) async throws
 
+    /// Moves `detail_state` only (a failed fetch): the user-facing `modified_at`
+    /// must not jump just because the network did (docs/ios-plan.md §5.2).
+    func setDetailState(id: UUID, state: DetailState, now: Date) async throws
+
     /// "Refresh date": moves `modified_at` without touching the content.
     func touch(id: UUID, now: Date) async throws
 
@@ -86,6 +90,10 @@ public extension ItemRepository {
         state: DetailState
     ) async throws {
         try await updateDetail(id: id, payload: payload, state: state, now: Date())
+    }
+
+    func setDetailState(id: UUID, state: DetailState) async throws {
+        try await setDetailState(id: id, state: state, now: Date())
     }
 
     func touch(id: UUID) async throws {
@@ -232,6 +240,22 @@ public actor StoreItemRepository: ItemRepository {
             row.payload = payload
             row.detailState = state
             row.modifiedAt = now
+            row.updatedAt = now
+            row.dirty = true
+            try AppDatabase.update(row, in: db)
+        }
+    }
+
+    public func setDetailState(
+        id: UUID,
+        state: DetailState,
+        now: Date
+    ) async throws {
+        try await database.writer.write { db in
+            guard var row = try AppDatabase.fetchItem(db, id: id) else {
+                throw StoreError.notFound(id)
+            }
+            row.detailState = state
             row.updatedAt = now
             row.dirty = true
             try AppDatabase.update(row, in: db)

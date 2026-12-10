@@ -2,6 +2,12 @@ import CoreGraphics
 import Foundation
 import ImageIO
 
+/// The seam for feature code that needs cover bytes (share, later export), so a
+/// test can supply bytes without a `URLSession`.
+public protocol ImageLoading: Sendable {
+    func data(for url: URL) async throws -> Data
+}
+
 /// Cover bytes with the platform HTTP cache in front and an ImageIO downsampler
 /// behind. Async bytes, no decoded image retained in memory (docs/ios-plan.md
 /// §6): the SwiftUI layer turns the `CGImage` into its own view.
@@ -14,16 +20,15 @@ public struct ImageLoader: Sendable {
         self.http = http
     }
 
-    /// A session with a real disk cache and the same 10 s timeout as everything
-    /// else. Covers are immutable, so a cached response is always good.
+    /// A session with the shared HTTP cache and the same 10 s timeout as
+    /// everything else. Covers are immutable, so a cached response is always good;
+    /// using `URLCache.shared` means a cover `AsyncImage` already fetched is reused
+    /// by the share prefetch instead of being downloaded twice (docs/ios-plan.md §6).
     public static func makeSession() -> URLSession {
         let configuration = URLSessionConfiguration.default
         configuration.timeoutIntervalForRequest = HTTPClient.defaultTimeout
         configuration.timeoutIntervalForResource = HTTPClient.defaultTimeout
-        configuration.urlCache = URLCache(
-            memoryCapacity: 32 * 1024 * 1024,
-            diskCapacity: 256 * 1024 * 1024
-        )
+        configuration.urlCache = URLCache.shared
         configuration.requestCachePolicy = .returnCacheDataElseLoad
         return URLSession(configuration: configuration)
     }
@@ -54,3 +59,5 @@ public struct ImageLoader: Sendable {
         return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
     }
 }
+
+extension ImageLoader: ImageLoading {}

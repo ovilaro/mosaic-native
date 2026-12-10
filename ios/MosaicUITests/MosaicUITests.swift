@@ -211,6 +211,49 @@ final class MosaicUITests: XCTestCase {
         XCTAssertTrue(waitForLabel(bookToggle, "Add to collection"))
     }
 
+    /// IOS7: a seeded card opens the detail screen; the status picker moves it to
+    /// another shelf, and deleting from detail pops back and removes the row.
+    func testDetailChangesStatusAndDeletesTheItem() {
+        let app = seededApp()
+        app.launch()
+
+        let open = openDetail("uitest-game-2", in: app)
+        XCTAssertTrue(open.waitForExistence(timeout: 20), "The seeded shelf did not appear")
+        open.tap()
+
+        XCTAssertTrue(app.navigationBars["Celeste"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["detail.share"].exists)
+        XCTAssertTrue(app.buttons["detail.delete"].exists)
+
+        let status = app.segmentedControls["detail.status"]
+        XCTAssertTrue(status.waitForExistence(timeout: 5))
+        status.buttons["Finished"].tap()
+
+        let back = app.buttons["BackButton"]
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        back.tap()
+        XCTAssertTrue(
+            waitUntilGone(card("uitest-game-2", in: app)),
+            "A finished item stayed on the Not Started shelf"
+        )
+
+        app.tabBars.buttons["Finished"].tap()
+        let finished = openDetail("uitest-game-2", in: app)
+        XCTAssertTrue(finished.waitForExistence(timeout: 5))
+        finished.tap()
+
+        XCTAssertTrue(app.navigationBars["Celeste"].waitForExistence(timeout: 5))
+        app.buttons["detail.delete"].tap()
+        let confirm = app.buttons["Delete"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
+
+        XCTAssertTrue(
+            waitUntilGone(card("uitest-game-2", in: app)),
+            "A deleted item stayed in the collection"
+        )
+    }
+
     // MARK: Helpers
 
     private enum AppArgument {
@@ -252,6 +295,12 @@ final class MosaicUITests: XCTestCase {
 
     private func card(_ apiID: String, in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any)["collection.item.\(apiID)"]
+    }
+
+    /// The tappable link that opens a card's detail screen. The link and the card
+    /// are one accessibility element, so both helpers share the identifier.
+    private func openDetail(_ apiID: String, in app: XCUIApplication) -> XCUIElement {
+        app.buttons["collection.item.\(apiID)"]
     }
 
     /// The card nearest the top-left corner: the masonry places items in row order,

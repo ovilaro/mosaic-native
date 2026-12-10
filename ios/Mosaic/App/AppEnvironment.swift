@@ -17,6 +17,7 @@ final class AppEnvironment {
     let igdb: IGDBClient
     let openLibrary: OpenLibraryClient
     let search: any SearchProviding
+    let details: any BookDetailFetching
     let images: ImageLoader
 
     init(
@@ -24,6 +25,7 @@ final class AppEnvironment {
         defaults: UserDefaults = .standard,
         searchProvider: (any SearchProviding)? = nil
     ) throws {
+        Self.configureCoverCache()
         let database = try AppDatabase(path: databaseURL)
         let http = HTTPClient()
         let igdb = IGDBClient(
@@ -45,6 +47,7 @@ final class AppEnvironment {
         self.openLibrary = openLibrary
         self.images = ImageLoader()
         self.search = searchProvider ?? SearchService(games: igdb, books: openLibrary)
+        self.details = OpenLibraryDetailService(client: openLibrary)
     }
 
     /// The real entry point. A debug build may point the store elsewhere with
@@ -96,5 +99,22 @@ final class AppEnvironment {
         return support
             .appending(path: databaseFolder, directoryHint: .isDirectory)
             .appending(path: databaseFilename)
+    }
+
+    // MARK: Cover cache
+
+    /// `AsyncImage` (URLSession.shared) and `ImageLoader` must agree on one cache,
+    /// or every cover is downloaded twice per screen: once for the card and again
+    /// for the share prefetch. Sized once per process; tests may build several
+    /// environments, so the flag keeps it idempotent.
+    private static var coverCacheConfigured = false
+
+    private static func configureCoverCache() {
+        guard !coverCacheConfigured else { return }
+        coverCacheConfigured = true
+        URLCache.shared = URLCache(
+            memoryCapacity: 32 * 1024 * 1024,
+            diskCapacity: 256 * 1024 * 1024
+        )
     }
 }

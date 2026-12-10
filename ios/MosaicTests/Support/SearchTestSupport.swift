@@ -77,6 +77,10 @@ actor SearchStubRepository: ItemRepository {
         throw SearchStubError.unimplemented
     }
 
+    func setDetailState(id: UUID, state: DetailState, now: Date) async throws {
+        throw SearchStubError.unimplemented
+    }
+
     func touch(id: UUID, now: Date) async throws {
         throw SearchStubError.unimplemented
     }

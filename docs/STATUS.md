@@ -13,28 +13,32 @@ Last updated: **2026-12-10**
 
 ## Where the project is
 
-**IOS6 is done: search.** `SearchView` is a pushed screen with `.searchable`, a persisted
-All/Games/Books scope, recent-search suggestions and lazy result rows; `SearchViewModel` debounces
-input by 400 ms, cancels the superseded task behind a generation guard, pages 50 per source with
-dedupe by `SearchResult.id`, refreshes the added set in one bulk query per page, and reports
-per-source failures with a Retry. Rows add to the tab's target status and remove behind a
-confirmation. A debug-only fake service (`-uiTestSearch`) drives the add/remove UI test without the
-network. The fast lane is green with **77 tests**; `xcodebuild test` on the paired iPhone passes
-**23 app unit tests and 8 UI tests**. The shared verifier is green (19 JSON files, 10 merge cases).
-Detail is the one remaining feature phase (IOS7); no Android or server application code.
+**IOS7 is done: detail.** A card pushes `DetailView`: inline title, solid cover card, short
+description, glass segmented status picker, "Refresh Date" with an info popover, summary, story
+sections and the 1:2 metadata table. A book stored `pending` fetches its Open Library work and first
+edition concurrently in `.task`; success stores both documents verbatim and recomputes `display`,
+failure keeps the search-derived content with a Retry and moves only `detail_state` (the user-facing
+date does not jump). Status, refresh, share and delete surface typed failures; delete asks for
+confirmation, tombstones the row and pops. `ItemShare` prefetches the cover (10 s timeout,
+downsampled to a 1200 px JPEG) and shares it with a `.txt` (name, short description, summary, book
+link); a missing or failing cover shares text only, never a failed export. The fast lane is green
+with **88 tests**; `xcodebuild test` on the paired iPhone passes **43 app unit tests and 9 UI
+tests**. The shared verifier is green (19 JSON files, 10 merge cases). The M1 TestFlight slice
+(IOS0a–IOS7) is complete; no Android or server application code.
 
 ## Next action
 
-**IOS7 — detail feature** on iOS: `Features/Detail/*`, detail loading in `.task`, pending/failed/
-complete states with Retry, status changes, "Refresh date", share and delete. **AND1** waits for
-AND0; **SER1** needs Node 22 and pnpm on the dev host.
+**IOS8 — settings, About, export/import and accessibility polish** on iOS: `Features/Settings/*`,
+export/import, the danger zone, attribution, privacy manifest and the accessibility audit. The
+**M1 TestFlight cut** may go out now that IOS0a–IOS7 are complete. **AND1** waits for AND0;
+**SER1** needs Node 22 and pnpm on the dev host.
 
 ## Tracks
 
 | Track | Plan | Next task | Blocked by |
 |---|---|---|---|
 | Contract | `docs/data-contract.md` | — **IOS0a done**: schema, payload schema, fixtures, verifier | — |
-| iOS | `docs/ios-plan.md` §11 | **IOS7** — detail feature (IOS6 search done) | IOS4 (done) |
+| iOS | `docs/ios-plan.md` §11 | **IOS8** — settings, About, export/import (IOS7 detail done) | IOS7 (done) |
 | Android | `docs/android-plan.md` §12 | **AND0** — Gradle, modules, theme, CI | nothing (AND1 needs IOS0a, done) |
 | Sync service | `docs/server-plan.md` §7 | **SER1** — scaffold, Postgres, health endpoints on the dev host | Node 22 + pnpm on a laptop; dev host with Docker |
 

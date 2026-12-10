@@ -9,10 +9,11 @@ collection is encrypted on the device before it is uploaded, and the server cann
 
 **Status:** the shared contract (**IOS0a**), the iOS scaffold (**IOS0b**), the iOS models and
 payload (**IOS1**), the local store (**IOS2**), the network layer (**IOS3**), the app shell
-(**IOS4**), the collection shelf (**IOS5**) and search (**IOS6**) are done. The app builds, the
-package's 77 tests pass, and the iOS app passes 23 unit tests and 8 UI tests on a physical iPhone.
-Next is **IOS7** (detail). **AND0** (Android) and **SER1** (sync service) have not started. The
-documents in [`docs/`](docs/) are the source of truth.
+(**IOS4**), the collection shelf (**IOS5**), search (**IOS6**) and detail (**IOS7**) are done. The
+app builds, the package's 88 tests pass, and the iOS app passes 43 unit tests and 9 UI tests on a
+physical iPhone. The M1 TestFlight slice (IOS0a–IOS7) is complete; next is **IOS8** (settings,
+About, export/import, accessibility polish). **AND0** (Android) and **SER1** (sync service) have
+not started. The documents in [`docs/`](docs/) are the source of truth.
 
 ---
 
