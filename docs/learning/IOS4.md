@@ -1,0 +1,17 @@
+# IOS4 — app shell
+
+**Concepts covered.** One composition root instead of singletons: `AppEnvironment` opens the
+GRDB store, builds the repository, settings, both API clients, the search service and the image
+loader, then injects itself (and the observable settings) through SwiftUI's environment. The app
+has an explicit lifecycle: `loading → ready | failed`, `MosaicApp` owns that state, and a thrown
+`AppDatabase` error becomes a Retry screen — a missing or unopenable store never crashes and never
+shows a blank window. `-mosaicDatabasePath` exists only in debug builds, so the failure path can be
+exercised in a UI test without touching the real collection. The four `TabView` tabs each own a
+`NavigationStack`, and the theme preference is read from the `@Observable` settings store so
+`.preferredColorScheme` follows White/Black/System. All copy sits in `Strings.swift` for a future
+String Catalog.
+
+**Exercise.** Put a failing sync provider where the composition root currently assembles its
+services — when IOS10 lands, that is `NoopSync` replaced by a fake that throws on the first push —
+and confirm the collection still reaches `ready`, opens offline, and only the sync surface reports
+the failure. The shell should never depend on a network call to become usable.

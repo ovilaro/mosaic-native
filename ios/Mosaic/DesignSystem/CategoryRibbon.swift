@@ -13,13 +13,13 @@ struct CategoryRibbon: View {
             .padding(4)
             .background(Color.mosaicAccent)
             .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 8))
-            .accessibilityLabel(category.displayName)
+            .accessibilityLabel(Strings.categoryName(category))
     }
 
     private var symbol: String {
         switch category {
         case .game: "gamecontroller.fill"
-        case .book: "book.fill"
+        case .book: "book.closed.fill"
         }
     }
 }

@@ -46,7 +46,9 @@ public struct HTTPClient: Sendable {
     }
 
     /// A session with the contract's 10 s timeout. Tests inject their own.
-    public static func makeSession(timeout: TimeInterval = HTTPClient.defaultTimeout) -> URLSession {
+    public static func makeSession(
+        timeout: TimeInterval = HTTPClient.defaultTimeout
+    ) -> URLSession {
         let configuration = URLSessionConfiguration.default
         configuration.timeoutIntervalForRequest = timeout
         configuration.timeoutIntervalForResource = timeout
@@ -90,6 +92,7 @@ enum NetworkLog {
     private static let logger = Logger(subsystem: "app.mosaic-native.ios", category: "network")
 
     static func failure(_ operation: String, error: APIError) {
-        logger.error("\(operation, privacy: .public) failed: \(String(describing: error), privacy: .public)")
+        let reason = String(describing: error)
+        logger.error("\(operation, privacy: .public) failed: \(reason, privacy: .public)")
     }
 }

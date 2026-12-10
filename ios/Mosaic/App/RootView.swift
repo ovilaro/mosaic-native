@@ -1,54 +1,81 @@
 import MosaicCore
 import SwiftUI
 
-/// The IOS0b shell: four tabs with their own navigation stacks, no features yet.
-/// IOS4 replaces the placeholders with the real collection, search and settings.
+/// The IOS4 shell: four tabs, each status tab owning its `NavigationStack`.
+/// IOS5 replaces the empty states with the real masonry grid; IOS8 expands
+/// Settings. The theme preference is applied here so every tab follows it.
 struct RootView: View {
+    @Environment(AppEnvironment.self) private var app
+    @State private var selection: AppTab = .bucket(.notStarted)
+
     var body: some View {
-        TabView {
+        TabView(selection: $selection) {
             bucket(.notStarted, symbol: "tray.full")
             bucket(.inProgress, symbol: "eye")
             bucket(.finished, symbol: "archivebox")
+
             SettingsPlaceholderView()
-                .tabItem { Label("Settings", systemImage: "gearshape") }
+                .tag(AppTab.settings)
+                .tabItem { Label(Strings.settings, systemImage: "gearshape") }
         }
         .tint(.mosaicAccent)
+        .preferredColorScheme(app.settings.theme.colorScheme)
+        .tabBarMinimizeBehavior(.onScrollDown)
     }
 
     private func bucket(_ status: ItemStatus, symbol: String) -> some View {
         NavigationStack {
             ContentUnavailableView(
-                "Nothing here yet",
+                Strings.emptyTitle,
                 systemImage: "square.stack.3d.up",
-                description: Text("Items you add in \(status.displayName.lowercased()) appear here.")
+                description: Text(Strings.emptyDescription)
             )
-            .navigationTitle(status.displayName)
+            .navigationTitle(Strings.statusTitle(status))
         }
-        .tabItem { Label(status.displayName, systemImage: symbol) }
+        .tag(AppTab.bucket(status))
+        .tabItem {
+            Label(Strings.statusTitle(status), systemImage: symbol)
+        }
     }
 }
 
+private enum AppTab: Hashable {
+    case bucket(ItemStatus)
+    case settings
+}
+
+/// A deliberately small Settings tab: enough to prove the settings store and the
+/// theme injection. IOS8 owns the About, sync, export and danger-zone sections.
 private struct SettingsPlaceholderView: View {
-    private var version: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
-    }
+    @Environment(SettingsStore.self) private var settings
 
     var body: some View {
+        @Bindable var settings = settings
+
         NavigationStack {
             Form {
-                Section {
-                    Text("Mosaic \(version)")
-                        .font(.mosaicBody)
-                    Text("Your collection works offline. Sync is optional.")
+                Section(Strings.appearance) {
+                    Picker(Strings.theme, selection: $settings.theme) {
+                        ForEach(ThemePreference.allCases, id: \.self) { preference in
+                            Text(Strings.themeName(preference)).tag(preference)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                }
+
+                Section(Strings.about) {
+                    LabeledContent(Strings.version, value: version)
+                    Text(Strings.syncOptional)
                         .font(.mosaicSecondary)
                         .foregroundStyle(.secondary)
                 }
             }
-            .navigationTitle("Settings")
+            .navigationTitle(Strings.settings)
         }
     }
-}
 
-#Preview {
-    RootView()
+    private var version: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+            ?? Strings.versionUnavailable
+    }
 }

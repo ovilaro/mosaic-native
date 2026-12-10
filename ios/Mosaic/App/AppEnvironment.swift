@@ -1,0 +1,80 @@
+import Foundation
+import MosaicCore
+import Observation
+
+/// The one composition root (docs/ios-plan.md §6, §11 IOS4). Every feature gets
+/// the store, settings and network clients from here; nothing constructs its own
+/// database or `URLSession`.
+@MainActor
+@Observable
+final class AppEnvironment {
+    static let databaseFilename = "mosaic.sqlite"
+    static let databaseFolder = "Mosaic"
+
+    let database: AppDatabase
+    let repository: StoreItemRepository
+    let settings: SettingsStore
+    let igdb: IGDBClient
+    let openLibrary: OpenLibraryClient
+    let search: SearchService
+    let images: ImageLoader
+
+    init(databaseURL: URL, defaults: UserDefaults = .standard) throws {
+        let database = try AppDatabase(path: databaseURL)
+        let http = HTTPClient()
+        let igdb = IGDBClient(
+            http: http,
+            credentials: IGDBCredentials(
+                clientID: Secrets.igdbClientID,
+                clientSecret: Secrets.igdbClientSecret
+            )
+        )
+        let openLibrary = OpenLibraryClient(
+            http: http,
+            userAgent: Secrets.openLibraryUserAgent
+        )
+
+        self.database = database
+        self.repository = StoreItemRepository(database: database)
+        self.settings = SettingsStore(defaults: defaults)
+        self.igdb = igdb
+        self.openLibrary = openLibrary
+        self.images = ImageLoader()
+        self.search = SearchService(games: igdb, books: openLibrary)
+    }
+
+    /// The real entry point. A debug build may point the store elsewhere with
+    /// `-mosaicDatabasePath <path>`; that is how the failure path is exercised
+    /// without touching the user's collection.
+    static func live(
+        arguments: [String] = ProcessInfo.processInfo.arguments,
+        defaults: UserDefaults = .standard
+    ) throws -> AppEnvironment {
+        try AppEnvironment(
+            databaseURL: try databaseURL(arguments: arguments),
+            defaults: defaults
+        )
+    }
+
+    static func databaseURL(arguments: [String]) throws -> URL {
+        #if DEBUG
+        if let flag = arguments.firstIndex(of: "-mosaicDatabasePath"),
+           arguments.indices.contains(flag + 1) {
+            return URL(fileURLWithPath: arguments[flag + 1])
+        }
+        #endif
+        return try defaultDatabaseURL()
+    }
+
+    static func defaultDatabaseURL() throws -> URL {
+        let support = try FileManager.default.url(
+            for: .applicationSupportDirectory,
+            in: .userDomainMask,
+            appropriateFor: nil,
+            create: true
+        )
+        return support
+            .appending(path: databaseFolder, directoryHint: .isDirectory)
+            .appending(path: databaseFilename)
+    }
+}

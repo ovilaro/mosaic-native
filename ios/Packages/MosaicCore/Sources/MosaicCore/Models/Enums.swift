@@ -9,27 +9,12 @@ import Foundation
 public enum ItemCategory: String, Codable, CaseIterable, Sendable {
     case game
     case book
-
-    public var displayName: String {
-        switch self {
-        case .game: "Games"
-        case .book: "Books"
-        }
-    }
 }
 
 public enum ItemStatus: String, Codable, CaseIterable, Sendable {
     case notStarted
     case inProgress
     case finished
-
-    public var displayName: String {
-        switch self {
-        case .notStarted: "Not Started"
-        case .inProgress: "In Progress"
-        case .finished: "Finished"
-        }
-    }
 }
 
 public enum DetailState: String, Codable, CaseIterable, Sendable {
@@ -44,15 +29,6 @@ public enum ItemOrder: String, Codable, CaseIterable, Sendable {
     case addedDesc
     case modifiedAsc
     case modifiedDesc
-
-    public var displayName: String {
-        switch self {
-        case .addedAsc: "Sort by date added ascending"
-        case .addedDesc: "Sort by date added descending"
-        case .modifiedAsc: "Sort by date modified ascending"
-        case .modifiedDesc: "Sort by date modified descending"
-        }
-    }
 }
 
 /// Settings only; device-local and never synced (docs/data-contract.md §2).
@@ -60,12 +36,4 @@ public enum ThemePreference: String, Codable, CaseIterable, Sendable {
     case white
     case black
     case device
-
-    public var displayName: String {
-        switch self {
-        case .white: "White"
-        case .black: "Black"
-        case .device: "System"
-        }
-    }
 }

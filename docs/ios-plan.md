@@ -436,6 +436,7 @@ ItemRepository (local SQLite, only writer)
 | `ios/Mosaic/App/MosaicApp.swift` | `@main`, builds `AppEnvironment`, injects it |
 | `ios/Mosaic/App/AppEnvironment.swift` | database, repository, clients, settings — one composition root |
 | `ios/Mosaic/App/RootView.swift` | `TabView` (3 status tabs + Settings), tab-scoped `NavigationStack` |
+| `ios/Mosaic/App/Strings.swift` | every user-visible string, English only (String Catalog later) |
 | `Features/Collection/*` | grid tab, `CollectionViewModel`, toolbar, empty state |
 | `Features/Search/*` | search screen, `SearchViewModel`, rows |
 | `Features/Detail/*` | detail screen, `DetailViewModel`, share transferable |
@@ -716,7 +717,7 @@ Rules for every phase:
 - One agent per phase. Inside a phase, split by file: **never two agents in the same file.**
 - The orchestrator alone owns `ios/project.yml`, `ios/Packages/MosaicCore/Package.swift`, the
   root `.gitignore`/`AGENTS.md`/`README.md`, everything under `shared/`, and
-  `ios/Mosaic/App/{MosaicApp,AppEnvironment,RootView}.swift`.
+  `ios/Mosaic/App/{MosaicApp,AppEnvironment,RootView,Strings}.swift`.
 - Never edit generated files (`ios/Mosaic.xcodeproj`, `ios/Mosaic/Info.plist`,
   `ios/Mosaic/Generated/Secrets.swift`, `Package.resolved` — regenerate it with
   `swift package resolve`, never by hand).

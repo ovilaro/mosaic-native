@@ -105,7 +105,8 @@ public struct OpenLibraryClient: BookSearching, Sendable {
     }
 
     public func work(olid: String) async throws -> OpenLibraryWorkHit {
-        let data = try await get(try detailURL(path: "works", olid: olid), operation: "openlibrary.work")
+        let url = try detailURL(path: "works", olid: olid)
+        let data = try await get(url, operation: "openlibrary.work")
         guard let raw = try? JSONDecoder().decode(JSONValue.self, from: data) else {
             throw APIError.decoding("openlibrary work")
         }
@@ -116,7 +117,8 @@ public struct OpenLibraryClient: BookSearching, Sendable {
     }
 
     public func edition(olid: String) async throws -> OpenLibraryEditionHit {
-        let data = try await get(try detailURL(path: "books", olid: olid), operation: "openlibrary.edition")
+        let url = try detailURL(path: "books", olid: olid)
+        let data = try await get(url, operation: "openlibrary.edition")
         guard let raw = try? JSONDecoder().decode(JSONValue.self, from: data) else {
             throw APIError.decoding("openlibrary edition")
         }

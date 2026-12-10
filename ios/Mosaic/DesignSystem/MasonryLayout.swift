@@ -90,7 +90,12 @@ struct MasonryLayout: Layout {
         return CGSize(width: width, height: result.height)
     }
 
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    func placeSubviews(
+        in bounds: CGRect,
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache: inout ()
+    ) {
         guard bounds.width > 0, !subviews.isEmpty else { return }
 
         let itemWidth = MasonryMetrics.columnWidth(
