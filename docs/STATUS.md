@@ -13,27 +13,28 @@ Last updated: **2026-12-10**
 
 ## Where the project is
 
-**IOS2 is done: the GRDB store, repository, bucket observation and settings are in `MosaicCore`.**
-The package now mirrors `shared/schema.sql` in a `v1_initial` migration, owns the database through
-one actor (`ItemRepository`), resurrects tombstones instead of duplicating rows, filters and sorts
-in SQL, exposes `ValueObservation` as a per-bucket `AsyncThrowingStream`, and persists theme/order/
-filters/recent searches in `SettingsStore`. The fast lane is green with **50 tests** (tests 6, 7
-and 12 of `ios-plan.md` §10 included) and runs in about **1.3 s** warm. The shared verifier is
-green (19 JSON files, 10 merge cases). No feature screens yet, and no Android or server application
-code.
+**IOS3 is done: the network layer is in `MosaicCore`.** `HTTPClient` enforces the 10 s timeout and
+maps every failure to a typed `APIError`; the `RateLimiter` actor waits in reserved slots (250 ms
+for IGDB, 400 ms for Open Library); the IGDB client owns a single-flight OAuth token with the
+five-minute safety margin and one 401 retry; Open Library sends its `User-Agent` on search, work
+and edition calls; `SearchService` fans out concurrently, interleaves and dedupes pages, keeps
+partial results, paginates at 50 per source and lets the newest query win. The fast lane is green
+with **76 tests** (tests 8–11 of `ios-plan.md` §10 included) and runs in about **1.5 s** warm. The
+shared verifier is green (19 JSON files, 10 merge cases). No feature screens yet, and no Android or
+server application code.
 
 ## Next action
 
-**IOS3 — networking** on iOS: `HTTPClient`, `RateLimiter`, the IGDB/Open Library clients,
-`SearchService` and `ImageLoader`, with tests 8–11. **AND1** waits for AND0; **SER1** needs Node 22
-and pnpm on the dev host.
+**IOS4 — app shell** on iOS: `MosaicApp`, `AppEnvironment`, `RootView`, bootstrap/splash state and
+`Strings.swift`, wiring IOS2's store and IOS3's clients. **AND1** waits for AND0; **SER1** needs
+Node 22 and pnpm on the dev host.
 
 ## Tracks
 
 | Track | Plan | Next task | Blocked by |
 |---|---|---|---|
 | Contract | `docs/data-contract.md` | — **IOS0a done**: schema, payload schema, fixtures, verifier | — |
-| iOS | `docs/ios-plan.md` §11 | **IOS3** — networking (IOS2 store done) | IOS1 (done) |
+| iOS | `docs/ios-plan.md` §11 | **IOS4** — app shell (IOS2/IOS3 done) | IOS0b (done) |
 | Android | `docs/android-plan.md` §12 | **AND0** — Gradle, modules, theme, CI | nothing (AND1 needs IOS0a, done) |
 | Sync service | `docs/server-plan.md` §7 | **SER1** — scaffold, Postgres, health endpoints on the dev host | Node 22 + pnpm on a laptop; dev host with Docker |
 

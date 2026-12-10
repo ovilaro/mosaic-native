@@ -17,10 +17,11 @@ docs/     architecture, plans, ADRs, runbooks
 
 Phase IDs: `IOS*` iOS client, `AND*` Android client, `SER*` sync service, `M*` product milestones.
 
-Current state: **IOS0a–IOS2 are done** — contract artefacts, iOS scaffold, models/payload and the
-GRDB store — and the next task is **IOS3** (networking). The Android app and the sync service have
-not started. [`docs/STATUS.md`](docs/STATUS.md) is the authority for the current phase and next
-action; keep this summary in step with it. Do not assume a file exists because a plan names it.
+Current state: **IOS0a–IOS3 are done** — contract artefacts, iOS scaffold, models/payload, the
+GRDB store and the network layer — and the next task is **IOS4** (app shell). The Android app and
+the sync service have not started. [`docs/STATUS.md`](docs/STATUS.md) is the authority for the
+current phase and next action; keep this summary in step with it. Do not assume a file exists
+because a plan names it.
 
 iOS work requires macOS; `android/` and `server/` are cross-platform. The repository is
 LF-normalised (`.gitattributes`) because it is edited from both macOS and Windows.

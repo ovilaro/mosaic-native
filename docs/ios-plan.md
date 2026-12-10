@@ -675,7 +675,8 @@ Fast lane (`swift test --package-path ios/Packages/MosaicCore`, no simulator):
    interval.
 10. **Auth** — expiry boundary (`expires_in - 300`), single-flight auth, 401 → one re-auth.
 11. **Search service** — concurrent fan-out, interleave order, dedupe, partial failure, paging,
-    cancellation (two stubs completing out of order → newer result wins).
+    cancellation (two stubs completing out of order → newer result wins); a non-empty page with no
+    usable hit is a source failure, not an empty result.
 12. **Settings** — round-trip for theme/order/filters/recents; defaults.
 
 Networking tests use a custom `URLProtocol` stub (no third-party dependency). Assert method,
@@ -801,7 +802,9 @@ typed, never `fatalError`.
 ### IOS4 — App shell (needs IOS0b; wiring after IOS2/IOS3)
 
 Deliver: `MosaicApp`, `AppEnvironment`, `RootView`, bootstrap/splash state
-(`loading → ready | failed(message)`), theme injection, `Strings.swift`.
+(`loading → ready | failed(message)`), theme injection, `Strings.swift`. `AppEnvironment` builds
+**one** `HTTPClient` shared by both search clients (`ImageLoader` keeps its cache session) and
+injects `Secrets.openLibraryUserAgent`.
 
 Gate: app launches to the empty-state grid with 4 working tabs; `xcodebuild test` smoke passes;
 launch with a deliberately missing DB path shows an error screen, not a crash.
@@ -817,8 +820,9 @@ grid; VoiceOver labels present; Dynamic Type XXXL does not clip the overlay name
 
 Deliver: `Features/Search/*`.
 
-Gate: view-model tests for debounce/cancel/paging/partial-failure/retry; UI test adds and
-removes a seeded result; scope changes re-query only the selected source.
+Gate: view-model tests for debounce/cancel/paging/partial-failure/retry; paging dedupes across
+pages by `SearchResult.id`; UI test adds and removes a seeded result; scope changes re-query only
+the selected source.
 
 ### IOS7 — Detail feature
 
