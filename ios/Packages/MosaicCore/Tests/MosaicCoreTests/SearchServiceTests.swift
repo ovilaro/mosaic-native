@@ -224,6 +224,25 @@ struct SearchServiceTests {
         #expect(await bookPages.pages == [2])
     }
 
+    @Test("a scope queries only the requested source and reports the other idle")
+    func sourceScope() async throws {
+        let gamePages = PageRecorder()
+        let bookPages = PageRecorder()
+        let book = try #require(try SearchFixtures.books().first)
+        let service = SearchService(
+            games: StubGames(pages: gamePages),
+            books: StubBooks(hits: [book], pages: bookPages)
+        )
+
+        let response = try await service.search(query: "x", sources: .books)
+
+        #expect(await gamePages.pages.isEmpty)
+        #expect(await bookPages.pages == [0])
+        #expect(response.states[.game] == .idle)
+        #expect(response.states[.book] == .ok(count: 1))
+        #expect(response.results.map(\.category) == [.book])
+    }
+
     @Test("an out-of-order completion cannot overwrite the newer query")
     func newestWins() async throws {
         let game = try #require(try SearchFixtures.games().first)

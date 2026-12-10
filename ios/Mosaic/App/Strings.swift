@@ -64,14 +64,44 @@ enum Strings {
     static let cover = "Cover"
     static let noCover = "No cover"
 
-    // Search (IOS6 replaces the placeholder copy)
+    // Search (IOS6)
     static let searchTitle = "Search"
+    static let searchPrompt = "Search games and books"
+    static let searchHint =
+        "Find a game on IGDB or a book on Open Library, then add it to this shelf."
+    static let recentSearches = "Recent Searches"
+    static let clear = "Clear"
+    static let searching = "Searching…"
+    static let loadMore = "Load More"
+    static let searchFailedGeneric = "The service returned an error."
+    static let addedSetFailed =
+        "Couldn't check which results are already in your collection."
+    static let addToCollection = "Add to collection"
+    static let removeFromCollection = "Remove from collection"
+    static let removeTitle = "Remove from collection?"
+    static let remove = "Remove"
+    static let cancel = "Cancel"
+    static let ok = "OK"
+    static let addFailedTitle = "Couldn't add that item"
+    static let addFailedMessage = "Your collection was not changed. Please try again."
+    static let removeFailedTitle = "Couldn't remove that item"
+    static let removeFailedMessage =
+        "The item is still in your collection. Please try again."
 
-    static func searchPlaceholder(_ status: String) -> String {
-        """
-        Searching IGDB and Open Library arrives with the next update. Anything you \
-        add will go to \(status).
-        """
+    static func searchSourceFailed(_ name: String) -> String {
+        "\(name) results didn't load."
+    }
+
+    static func removeMessage(_ name: String) -> String {
+        "This removes \(name) from your collection on this device."
+    }
+
+    static func scopeName(_ scope: SearchScope) -> String {
+        switch scope {
+        case .all: "All"
+        case .games: "Games"
+        case .books: "Books"
+        }
     }
 
     // Settings

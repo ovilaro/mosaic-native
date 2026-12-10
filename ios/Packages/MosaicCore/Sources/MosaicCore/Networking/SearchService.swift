@@ -35,6 +35,31 @@ public enum SearchSourceState: Equatable, Sendable {
     case failed(APIError)
 }
 
+/// Which sources a search should query. A scope of Games must not spend IGDB's
+/// rate limit on an Open Library request (docs/ios-plan.md §9.5); an unrequested
+/// source reports `.idle`, never `.ok(count: 0)`.
+public struct SearchSources: OptionSet, Sendable, Hashable {
+    public let rawValue: Int
+
+    public init(rawValue: Int) {
+        self.rawValue = rawValue
+    }
+
+    public static let games = SearchSources(rawValue: 1 << 0)
+    public static let books = SearchSources(rawValue: 1 << 1)
+    public static let all: SearchSources = [.games, .books]
+}
+
+/// The seam between the feature and the network layer, so view-model tests can
+/// drive pages, delays and partial failures without a URLSession.
+public protocol SearchProviding: Sendable {
+    func search(
+        query: String,
+        page: Int,
+        sources: SearchSources
+    ) async throws -> SearchResponse
+}
+
 public struct SearchResponse: Equatable, Sendable {
     public var query: String
     public var page: Int
@@ -67,7 +92,7 @@ public struct SearchResponse: Equatable, Sendable {
 /// generation number, and a response is published only if it still is the latest
 /// one when its fan-out completes. The view model must cancel the previous task
 /// as well; this guard is the backstop for late completions.
-public actor SearchService {
+public actor SearchService: SearchProviding {
     private let games: any GameSearching
     private let books: any BookSearching
     private var generation = 0
@@ -78,7 +103,11 @@ public actor SearchService {
         self.books = books
     }
 
-    public func search(query: String, page: Int = 0) async throws -> SearchResponse {
+    public func search(
+        query: String,
+        page: Int = 0,
+        sources: SearchSources = .all
+    ) async throws -> SearchResponse {
         generation += 1
         let token = generation
         let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -96,10 +125,10 @@ public actor SearchService {
             return response
         }
 
-        // Both sources start before either is awaited: sequential fetches are the
-        // Flutter defect this replaces (parity.md row 6).
-        async let gameLoad = Self.loadGames(games, term, page)
-        async let bookLoad = Self.loadBooks(books, term, page)
+        // Both requested sources start before either is awaited: sequential
+        // fetches are the Flutter defect this replaces (parity.md row 6).
+        async let gameLoad = Self.loadGamesIfRequested(games, term, page, sources)
+        async let bookLoad = Self.loadBooksIfRequested(books, term, page, sources)
         let (gameResult, bookResult) = await (gameLoad, bookLoad)
 
         try Task.checkCancellation()
@@ -122,6 +151,27 @@ public actor SearchService {
     }
 
     // MARK: Fan-out
+
+    /// An unrequested source costs nothing and reports `.idle`.
+    private static func loadGamesIfRequested(
+        _ source: any GameSearching,
+        _ query: String,
+        _ page: Int,
+        _ sources: SearchSources
+    ) async -> Result<[SearchResult], APIError>? {
+        guard sources.contains(.games) else { return nil }
+        return await loadGames(source, query, page)
+    }
+
+    private static func loadBooksIfRequested(
+        _ source: any BookSearching,
+        _ query: String,
+        _ page: Int,
+        _ sources: SearchSources
+    ) async -> Result<[SearchResult], APIError>? {
+        guard sources.contains(.books) else { return nil }
+        return await loadBooks(source, query, page)
+    }
 
     private static func loadGames(
         _ source: any GameSearching,
@@ -168,11 +218,12 @@ public actor SearchService {
     }
 
     private static func unpack(
-        _ result: Result<[SearchResult], APIError>
+        _ result: Result<[SearchResult], APIError>?
     ) -> ([SearchResult], SearchSourceState) {
+        guard let result else { return ([], .idle) }
         switch result {
-        case .success(let results): (results, .ok(count: results.count))
-        case .failure(let error): ([], .failed(error))
+        case .success(let results): return (results, .ok(count: results.count))
+        case .failure(let error): return ([], .failed(error))
         }
     }
 

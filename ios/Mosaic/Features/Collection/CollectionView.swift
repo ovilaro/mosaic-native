@@ -13,11 +13,19 @@ struct CollectionView: View {
     @State private var retryToken = 0
     @State private var width: CGFloat = 0
 
+    private let repository: any ItemRepository
+    private let searchService: any SearchProviding
     private let gridPadding: CGFloat = 12
     private let gridSpacing: CGFloat = 10
 
     @MainActor
-    init(status: ItemStatus, repository: any ItemRepository) {
+    init(
+        status: ItemStatus,
+        repository: any ItemRepository,
+        searchService: any SearchProviding
+    ) {
+        self.repository = repository
+        self.searchService = searchService
         _viewModel = State(
             initialValue: CollectionViewModel(status: status, repository: repository)
         )
@@ -44,7 +52,12 @@ struct CollectionView: View {
                 CollectionFilterSheet()
             }
             .navigationDestination(isPresented: $showingSearch) {
-                CollectionSearchPlaceholderView(status: viewModel.status)
+                SearchView(
+                    status: viewModel.status,
+                    repository: repository,
+                    service: searchService,
+                    settings: settings
+                )
             }
             .task(id: query) {
                 await viewModel.observe(

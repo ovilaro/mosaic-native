@@ -165,11 +165,81 @@ final class MosaicUITests: XCTestCase {
         XCTAssertGreaterThan(card.frame.height, card.frame.width)
     }
 
+    /// IOS6: a fake service supplies one game and one book; adding and removing
+    /// a result updates the row and the target shelf (parity.md rows 19, 23).
+    func testSearchAddsAndRemovesAFakeResult() {
+        let app = XCUIApplication()
+        app.launchArguments = [AppArgument.uiTestDatabase, AppArgument.uiTestSearch]
+        app.launch()
+
+        XCTAssertTrue(
+            app.staticTexts["Nothing here yet"].waitForExistence(timeout: 20)
+        )
+        app.buttons["collection.addFromEmpty"].tap()
+
+        typeSearchText("dune", in: app)
+
+        let bookToggle = app.buttons["search.toggle./works/uitest-search-book"]
+        XCTAssertTrue(bookToggle.waitForExistence(timeout: 15))
+        XCTAssertEqual(bookToggle.label, "Add to collection")
+        XCTAssertTrue(app.buttons["search.toggle.uitest-search-game"].exists)
+
+        bookToggle.tap()
+        XCTAssertTrue(waitForLabel(bookToggle, "Remove from collection"))
+
+        // The added book now lives on the Not Started shelf. While the search
+        // field is active the nav bar shows Close instead of Back, so leave
+        // search mode first and then pop.
+        let close = app.buttons["Close"]
+        if close.waitForExistence(timeout: 3) { close.tap() }
+        let backButton = app.buttons["BackButton"]
+        if backButton.waitForExistence(timeout: 3) { backButton.tap() }
+        XCTAssertTrue(
+            app.descendants(matching: .any)["collection.item./works/uitest-search-book"]
+                .waitForExistence(timeout: 10)
+        )
+
+        // Searching again offers the remove control, behind a confirmation.
+        app.buttons["collection.add"].tap()
+        typeSearchText("dune", in: app)
+        XCTAssertTrue(bookToggle.waitForExistence(timeout: 15))
+        XCTAssertEqual(bookToggle.label, "Remove from collection")
+
+        bookToggle.tap()
+        XCTAssertTrue(app.buttons["Remove"].waitForExistence(timeout: 5))
+        app.buttons["Remove"].tap()
+        XCTAssertTrue(waitForLabel(bookToggle, "Add to collection"))
+    }
+
     // MARK: Helpers
 
     private enum AppArgument {
         static let uiTestDatabase = "-uiTestDatabase"
         static let uiTestSeed = "-uiTestSeed"
+        static let uiTestSearch = "-uiTestSearch"
+    }
+
+    private func typeSearchText(_ text: String, in app: XCUIApplication) {
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText(text)
+        // Submit so the suggestions overlay and keyboard get out of the way;
+        // otherwise the tap below lands on the recent-search suggestion.
+        field.typeText("\n")
+    }
+
+    private func waitForLabel(
+        _ element: XCUIElement,
+        _ label: String,
+        timeout: TimeInterval = 5
+    ) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        repeat {
+            if element.exists, element.label == label { return true }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        } while Date() < deadline
+        return element.exists && element.label == label
     }
 
     /// A throwaway store plus the deterministic seed (`UITestSupport.swift`). Both

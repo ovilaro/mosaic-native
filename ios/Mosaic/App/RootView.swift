@@ -25,7 +25,11 @@ struct RootView: View {
 
     private func bucket(_ status: ItemStatus, symbol: String) -> some View {
         NavigationStack {
-            CollectionView(status: status, repository: app.repository)
+            CollectionView(
+                status: status,
+                repository: app.repository,
+                searchService: app.search
+            )
         }
         .tag(AppTab.bucket(status))
         .tabItem {

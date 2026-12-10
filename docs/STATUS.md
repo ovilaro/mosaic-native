@@ -13,28 +13,28 @@ Last updated: **2026-12-10**
 
 ## Where the project is
 
-**IOS5 is done: the collection feature.** `CollectionView` renders each status bucket as a masonry
-shelf bound to the repository's scoped observation; a sort `Menu` (four orders with the ported SVG
-glyphs), a filter sheet that tints the toolbar while active, real empty and filtered-empty states,
-and `+` routing that carries the tab's target status into the search destination. Cards are solid
-covers with the category ribbon, a scalable name overlay and one VoiceOver label each. A debug-only
-seed (`-uiTestSeed`) drives UI tests for order, filters, per-bucket observation and Accessibility
-XXXL. The fast lane is green with **76 tests**; `xcodebuild test` on the paired iPhone passes
-**13 app unit tests and 7 UI tests**. The shared verifier is green (19 JSON files, 10 merge cases).
-No search or detail screens yet (IOS6/IOS7), and no Android or server application code.
+**IOS6 is done: search.** `SearchView` is a pushed screen with `.searchable`, a persisted
+All/Games/Books scope, recent-search suggestions and lazy result rows; `SearchViewModel` debounces
+input by 400 ms, cancels the superseded task behind a generation guard, pages 50 per source with
+dedupe by `SearchResult.id`, refreshes the added set in one bulk query per page, and reports
+per-source failures with a Retry. Rows add to the tab's target status and remove behind a
+confirmation. A debug-only fake service (`-uiTestSearch`) drives the add/remove UI test without the
+network. The fast lane is green with **77 tests**; `xcodebuild test` on the paired iPhone passes
+**23 app unit tests and 8 UI tests**. The shared verifier is green (19 JSON files, 10 merge cases).
+Detail is the one remaining feature phase (IOS7); no Android or server application code.
 
 ## Next action
 
-**IOS6 — search feature** on iOS: `Features/Search/*`, replacing the IOS5 search placeholder with
-the debounced concurrent IGDB/Open Library search, scopes, recents, paging and add/remove. **AND1**
-waits for AND0; **SER1** needs Node 22 and pnpm on the dev host.
+**IOS7 — detail feature** on iOS: `Features/Detail/*`, detail loading in `.task`, pending/failed/
+complete states with Retry, status changes, "Refresh date", share and delete. **AND1** waits for
+AND0; **SER1** needs Node 22 and pnpm on the dev host.
 
 ## Tracks
 
 | Track | Plan | Next task | Blocked by |
 |---|---|---|---|
 | Contract | `docs/data-contract.md` | — **IOS0a done**: schema, payload schema, fixtures, verifier | — |
-| iOS | `docs/ios-plan.md` §11 | **IOS6** — search feature (IOS5 collection done) | IOS3 (done) |
+| iOS | `docs/ios-plan.md` §11 | **IOS7** — detail feature (IOS6 search done) | IOS4 (done) |
 | Android | `docs/android-plan.md` §12 | **AND0** — Gradle, modules, theme, CI | nothing (AND1 needs IOS0a, done) |
 | Sync service | `docs/server-plan.md` §7 | **SER1** — scaffold, Postgres, health endpoints on the dev host | Node 22 + pnpm on a laptop; dev host with Docker |
 

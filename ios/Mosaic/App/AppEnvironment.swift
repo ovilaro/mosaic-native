@@ -16,10 +16,14 @@ final class AppEnvironment {
     let settings: SettingsStore
     let igdb: IGDBClient
     let openLibrary: OpenLibraryClient
-    let search: SearchService
+    let search: any SearchProviding
     let images: ImageLoader
 
-    init(databaseURL: URL, defaults: UserDefaults = .standard) throws {
+    init(
+        databaseURL: URL,
+        defaults: UserDefaults = .standard,
+        searchProvider: (any SearchProviding)? = nil
+    ) throws {
         let database = try AppDatabase(path: databaseURL)
         let http = HTTPClient()
         let igdb = IGDBClient(
@@ -40,13 +44,13 @@ final class AppEnvironment {
         self.igdb = igdb
         self.openLibrary = openLibrary
         self.images = ImageLoader()
-        self.search = SearchService(games: igdb, books: openLibrary)
+        self.search = searchProvider ?? SearchService(games: igdb, books: openLibrary)
     }
 
     /// The real entry point. A debug build may point the store elsewhere with
     /// `-mosaicDatabasePath <path>`; that is how the failure path is exercised
     /// without touching the user's collection. A UI test run also gets a wiped
-    /// settings suite, so sort order and filters never leak between launches.
+    /// settings suite and, with `-uiTestSearch`, a deterministic fake search.
     static func live(
         arguments: [String] = ProcessInfo.processInfo.arguments,
         defaults: UserDefaults = .standard
@@ -55,7 +59,10 @@ final class AppEnvironment {
         if arguments.contains(uiTestDatabaseArgument) {
             return try AppEnvironment(
                 databaseURL: try databaseURL(arguments: arguments),
-                defaults: uiTestDefaults()
+                defaults: uiTestDefaults(),
+                searchProvider: arguments.contains(uiTestSearchArgument)
+                    ? UITestSearchService()
+                    : nil
             )
         }
         #endif

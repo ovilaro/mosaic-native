@@ -17,10 +17,10 @@ docs/     architecture, plans, ADRs, runbooks
 
 Phase IDs: `IOS*` iOS client, `AND*` Android client, `SER*` sync service, `M*` product milestones.
 
-Current state: **IOS0a–IOS5 are done** — contract artefacts, iOS scaffold, models/payload, the
-GRDB store, the network layer, the app shell and the collection feature (masonry shelf, sort,
-filters, empty states) — and the next task is **IOS6** (search feature). The Android app and the
-sync service have not started.
+Current state: **IOS0a–IOS6 are done** — contract artefacts, iOS scaffold, models/payload, the
+GRDB store, the network layer, the app shell, the collection feature (masonry shelf, sort, filters,
+empty states) and search (debounce, cancellation, scopes, paging, add/remove) — and the next task is
+**IOS7** (detail feature). The Android app and the sync service have not started.
 [`docs/STATUS.md`](docs/STATUS.md) is the authority for the current phase and next action; keep
 this summary in step with it. Do not assume a file exists because a plan names it.
 

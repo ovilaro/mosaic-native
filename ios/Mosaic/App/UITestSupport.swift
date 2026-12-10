@@ -17,6 +17,7 @@ private let uiTestLogger = Logger(
 extension AppEnvironment {
     static let uiTestDatabaseArgument = "-uiTestDatabase"
     static let uiTestSeedArgument = "-uiTestSeed"
+    static let uiTestSearchArgument = "-uiTestSearch"
 
     static func uiTestDatabaseURL() throws -> URL {
         let directory = FileManager.default.temporaryDirectory
@@ -176,6 +177,103 @@ extension AppEnvironment {
             "storyInfo": .array([]),
             "itemInfo": .array([]),
         ])
+    }
+}
+
+/// Deterministic, offline search for UI tests: one game and one book for any
+/// non-empty term, honouring the requested sources. Add/remove and scope changes
+/// are exercised without IGDB, Open Library or the network.
+struct UITestSearchService: SearchProviding {
+    static let gameId = "uitest-search-game"
+    static let bookId = "/works/uitest-search-book"
+
+    func search(
+        query: String,
+        page: Int,
+        sources: SearchSources
+    ) async throws -> SearchResponse {
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        var results: [SearchResult] = []
+        var states: [ItemCategory: SearchSourceState] = [.game: .idle, .book: .idle]
+
+        if page == 0, !term.isEmpty {
+            if sources.contains(.games), let game = Self.gameResult {
+                results.append(game)
+                states[.game] = .ok(count: 1)
+            }
+            if sources.contains(.books), let book = Self.bookResult {
+                results.append(book)
+                states[.book] = .ok(count: 1)
+            }
+        } else {
+            if sources.contains(.games) { states[.game] = .ok(count: 0) }
+            if sources.contains(.books) { states[.book] = .ok(count: 0) }
+        }
+
+        return SearchResponse(
+            query: term,
+            page: page,
+            results: results,
+            states: states,
+            isLatest: true
+        )
+    }
+
+    private static let gameResult = makeResult(
+        category: .game,
+        apiId: gameId,
+        name: "UI Test Game",
+        game: .object([
+            "name": .string("UI Test Game"),
+            "first_release_date": .number(1_600_000_000),
+            "game_type": .object([
+                "id": .number(0),
+                "type": .string("Main Game"),
+            ]),
+        ]),
+        book: .null
+    )
+
+    private static let bookResult = makeResult(
+        category: .book,
+        apiId: bookId,
+        name: "UI Test Book",
+        game: .null,
+        book: .object([
+            "search": .object([
+                "key": .string(bookId),
+                "title": .string("UI Test Book"),
+                "author_name": .array([.string("UI Test Author")]),
+                "first_publish_year": .number(1965),
+            ]),
+            "work": .null,
+            "edition": .null,
+        ])
+    )
+
+    private static func makeResult(
+        category: ItemCategory,
+        apiId: String,
+        name: String,
+        game: JSONValue,
+        book: JSONValue
+    ) -> SearchResult? {
+        var payload = ItemPayload(
+            raw: .object([
+                "schemaVersion": .number(1),
+                "category": .string(category.rawValue),
+                "apiId": .string(apiId),
+                "game": game,
+                "book": book,
+            ])
+        )
+        guard
+            let display = try? DisplayDerivation.payload(payload),
+            (try? payload.setDisplay(display)) != nil
+        else {
+            return nil
+        }
+        return SearchResult(category: category, apiId: apiId, payload: payload)
     }
 }
 #endif
