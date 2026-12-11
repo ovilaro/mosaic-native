@@ -21,8 +21,11 @@ Current state: **IOS0a–IOS7 are done** — contract artefacts, iOS scaffold, m
 GRDB store, the network layer, the app shell, the collection feature (masonry shelf, sort, filters,
 empty states), search (debounce, cancellation, scopes, paging, add/remove) and detail
 (pending/failed/retry/complete states, status changes, Refresh Date, share, delete) — and the next
-task is **IOS8** (settings, About, export/import, accessibility polish). The M1 TestFlight slice
-(IOS0a–IOS7) is complete; the Android app and the sync service have not started.
+task is **IOS8a** (Settings, About, export/import — replace-on-import). **IOS8 is split**: IOS8a
+closes M1; IOS8b (danger zone, sync settings polish, accessibility) comes after IOS10. The M1
+slice is **IOS0a–IOS7 + IOS8a**, and the Android app and the sync service have not started.
+A hands-on device pass on 2026-12-11 logged eight UI issues from the IOS0a–IOS7 slice in
+[`docs/qa/`](docs/qa/); IOS8a ships first, then those fixes, then the TestFlight cut.
 [`docs/STATUS.md`](docs/STATUS.md) is the authority for the current phase and next action; keep
 this summary in step with it. Do not assume a file exists because a plan names it.
 
@@ -46,6 +49,9 @@ from this one.
 5. `docs/architecture.md` — system shape, ADRs, non-goals.
 6. `docs/licenses.md` — every third-party component, its licence and where it is included.
 7. `docs/publishing.md` — what may never enter the repository.
+8. `docs/qa/` — dated hands-on QA rounds, one file per platform and pass: what was found,
+   the options, the decision and what shipped. It is not authority for behaviour; it records
+   **why** a UI decision was made, and its `Final solution` entries must match the code.
 
 **Read `docs/STATUS.md` first**: it says where the project is and what the next action is.
 
@@ -200,6 +206,9 @@ Never commit it, never quote it in `docs/`, code, tests or commit messages.
       it is built.
 - [ ] `docs/licenses.md` updated for every new dependency or bundled asset, with a compatible
       licence and where it is included.
+- [ ] A hands-on device pass records its findings as a dated round in `docs/qa/` — symptom,
+      diagnosis, options, decision — and flips the row to `fixed (<commit>)` with the final
+      solution when the code lands. Defects inherited from Flutter go in `parity.md` instead.
 - [ ] The phase ends with a learning note in `docs/learning/<PHASE>.md` (for example `IOS1.md`,
       `AND0.md`, `SER1.md`): the concepts covered plus one exercise. The exercise tables are
       `docs/ios-plan.md` §11.0, `docs/android-plan.md` §13 and `docs/server-plan.md` §13.

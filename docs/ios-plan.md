@@ -91,8 +91,9 @@ changes because the grid is one leaf view (`CollectionGridView`).
 - Search across IGDB (games) and Open Library (books), add/remove results into the current status.
 - Item detail: cover, short description, status change, "refresh date" action, summary,
   story/excerpt sections, metadata table, share, delete.
-- Settings: theme (White / Black / System), About/attribution, export & import collection,
-  danger zone (delete all — tombstones every live item, propagating to synced devices).
+- Settings (IOS8a): theme (White / Black / System), About/attribution, and export & import —
+  import replaces the live collection from the file, never merges into it (`data-contract.md` §6).
+- Danger zone (IOS8b): delete all — tombstones every live item, propagating to synced devices.
 - Optional sync (IOS10): create an anonymous account, pair devices by QR, rotate the key, resolve
   conflicting versions, delete the server copy. The app is fully usable without ever touching it.
 - Offline-first local collection; network only for search/detail/images.
@@ -103,10 +104,10 @@ changes because the grid is one leaf view (`CollectionGridView`).
 
 - **Personal accounts, profiles, sharing.** Sync accounts are anonymous (no email, password or
   name); they exist only to group the user's encrypted copies on the server.
-- Automatic multi-device sync as part of IOS0a–IOS9. The service is specced in
-  `docs/sync-service.md` and wired in IOS10, but nothing in IOS0a–IOS9 depends on it.
+- Automatic multi-device sync as part of IOS0a–IOS8a. The service is specced in
+  `docs/sync-service.md` and wired in IOS10; IOS8b and IOS10 are the only phases that need it.
 - iPad/landscape two-pane layout (iPhone only; Flutter's ≥900pt mode is reference material).
-- Hero/zoom animation (allowed as optional polish in IOS8, never a blocker).
+- Hero/zoom animation (allowed as optional polish in IOS8b, never a blocker).
 - Widgets, App Intents, Spotlight, Handoff, notifications.
 - Localisation beyond English.
 - Android, macOS, web.
@@ -605,7 +606,7 @@ Use the system glass APIs (iOS 26) rather than re-implementing blur:
 
 Sections, in this order:
 
-1. **Appearance** — segmented White / Black / System.
+1. **Appearance** — segmented White / Black / System. *(IOS8a)*
 2. **Sync** — the only entry point to sync:
    - *Not connected:* one explanatory row ("Sync is optional. Your collection works offline.")
      and two buttons: **Create anonymous account**, **I have a sync key**.
@@ -614,13 +615,16 @@ Sections, in this order:
      revocation; unavailable while a conflict is pending), "Delete account and server data".
    - *Pending conflicts:* "N items need your decision" opens the conflict screen (§5.1).
    - The 12-month retention sentence lives here permanently, and the 30-day warning appears when
-     fewer than 30 days of inactivity remain.
+     fewer than 30 days of inactivity remain. *(Screens ship with IOS10; IOS8b polishes the entry
+     point and its copy.)*
 3. **About** — version, "Powered by IGDB" (required by IGDB's terms), Open Library attribution,
-   AGPL-3.0, third-party licences (GRDB, Inter), privacy policy link.
+   AGPL-3.0, third-party licences (GRDB, Inter), privacy policy link. *(IOS8a)*
 4. **Data** — Export collection (JSON, data only, never the key), Import via `.fileImporter`.
+   Import **replaces the live collection** with the file's live set; it is not additive
+   (`data-contract.md` §6). *(IOS8a)*
 5. **Danger zone** — Delete all items: tombstones every live item on this device — and on every
    synced device. The confirmation names both scopes and warns it cannot be undone; refused while
-   conflict decisions are pending. Separate from deleting the account.
+   conflict decisions are pending. Separate from deleting the account. *(IOS8b)*
 
 Dedicated screens (not a toggle):
 
@@ -752,8 +756,9 @@ The rule is project-wide (`AGENTS.md` §9): every phase ends with a one-paragrap
 | IOS5 | custom layout, Dynamic Type, VoiceOver | run XXXL + VoiceOver on the grid and fix every clip |
 | IOS6 | debounce, task cancellation, pagination | two out-of-order stubs; assert the newer query wins |
 | IOS7 | Transferable, file sharing, state machines | share without a cover and with a 404 image |
-| IOS8 | Keychain, crypto, UX for destructive actions | rotate the key and prove old ciphertext is unreadable |
-| IOS10 | sync protocol, CAS retries, conflict reasoning | force a 409 with two simulators, then a real conflict, and trace the queue |
+| IOS8a | file formats, schema versioning, all-or-nothing import | export, edit one item's status in the file, re-import and prove the file wins; break one item and prove nothing changed |
+| IOS8b | destructive UX, accessibility audit | make delete-all fail with a pending conflict and check the refusal copy |
+| IOS10 | sync protocol, CAS retries, conflict reasoning, key rotation | force a 409 with two simulators, then a real conflict; rotate the key and prove old ciphertext is unreadable |
 | IOS11 | observability, SLOs, backup/restore | restore a dump into a clean container and diff item counts |
 
 ### IOS0a — Contract artifacts (blocking for both clients, orchestrator)
@@ -841,16 +846,39 @@ Deliver: `Features/Detail/*`, `ItemShare` `Transferable`, delete confirmation, r
 Gate: tests for pending/failed/retry/complete; share produces a non-empty text and (when the
 image stub succeeds) a file; delete pops and removes the row.
 
-### IOS8 — Settings, About, export/import, accessibility polish
+### IOS8a — Settings, About, export/import (closes M1)
 
-Deliver: `Features/Settings/*`, export/import, danger zone (delete all), attribution and
-third-party licence acknowledgements, privacy manifest, optional zoom transition, haptics,
-accessibility audit.
+Deliver: `Features/Settings/*` with Appearance, About (version, "Powered by IGDB", Open Library,
+AGPL, acknowledgements from `Resources/Acknowledgements` plus the Inter OFL text) and Data
+(export + import). Export writes the §6 JSON — `format`, `schemaVersion: 1`, no `rev`/`dirty`,
+tombstones included — through `fileExporter`. Import reads it through `.fileImporter` and
+**replaces the live collection with the file's live set**: items absent from the file are
+tombstoned, items present are overwritten, a live file row resurrects a local tombstone, and a
+file tombstone tombstones a live local row — the file is authoritative, but nothing is ever
+hard-deleted. Any invalid item, wrong `format` or unknown `schemaVersion` refuses the whole file
+with the database untouched (`data-contract.md` §6). The
+confirmation names added / replaced / removed counts before the write; device settings (theme,
+filters, sort, recents) are never touched. Audit the existing `PrivacyInfo.xcprivacy`. The §8.2
+export vectors already exist in `shared/fixtures/export/` and `verify_contract.py` validates them;
+the importer must pass them.
 
-Gate: export produces a file that imports into a fresh database with the same item count and
-refuses to run if any live row is unreadable (`StoreError.corruptRow`, never a silent gap); the
-danger zone tombstones every live row (store test — no hard delete, empty collection); attribution
-and licence texts render; privacy manifest valid (`plutil`/Xcode report clean).
+Gate: export → import into a fresh database gives the same live item count and content; a second
+import of the same file changes nothing; a file with one malformed item changes nothing; a live
+file row resurrects a deleted item and a file tombstone tombstones a live one without a hard
+delete; the confirmation and result name counts; no sync key in the file; settings survive.
+`MosaicCore` tests cover the importer; the shared verifier validates the fixtures; privacy
+manifest valid (`plutil`/Xcode report clean); attribution and licence texts render.
+
+### IOS8b — Dangerous actions, sync settings polish, accessibility (M3, after IOS10)
+
+Deliver: the danger zone (delete all — tombstones every live item, on this device and on every
+synced device, refused while a conflict decision is pending), the Settings entry point and copy
+for the sync screens IOS10 ships, accessibility audit across every screen including sync,
+optional zoom transition, haptics pass, store-level attribution and privacy review.
+
+Gate: delete-all tombstones every live row, the collection is empty and the copy names both
+scopes; the refusal with a pending conflict is proven (store and UI); the accessibility audit is
+signed off (VoiceOver and XXXL on every screen); the privacy manifest is still valid.
 
 ### IOS9 — QA and release readiness
 
@@ -861,7 +889,7 @@ error copy review, App Store metadata draft (description, keywords, privacy answ
 Gate: no compiler warnings, all tests green, manual matrix signed off, `flutter`-free offline
 launch verified in Airplane Mode.
 
-### IOS10 — Sync client (after IOS2/IOS3; parallel with IOS8)
+### IOS10 — Sync client (after IOS2/IOS3; parallel with IOS8a)
 
 Deliver: `SyncProvider` + `MosaicSync` in `MosaicCore`, Keychain key storage, payload
 encryption, QR/text pairing, sync settings section, conflict queue and decision screen,
@@ -886,15 +914,17 @@ architecture without asking a question; the repo is legible in five minutes.
 ### Dependency graph
 
 ```
-IOS0a ──► IOS0b ──► IOS1 ──► {IOS2, IOS3} ──► IOS4 ──► {IOS5, IOS6, IOS7} ──► IOS8 ──► IOS9 ──► IOS11
-                                                     └──► IOS10 (also needs SER1–SER3)
+IOS0a ──► IOS0b ──► IOS1 ──► {IOS2, IOS3} ──► IOS4 ──► {IOS5, IOS6, IOS7} ──► IOS8a ──► (M1 cut)
+                       │
+                       └──► IOS10 (also needs SER1–SER3) ──► IOS8b ──► IOS9 ──► IOS11
 ```
 
 Canonical sequencing lives in `docs/STATUS.md`; this graph is a summary.
 
-IOS2 and IOS3 are parallel after IOS1; IOS5, IOS6, IOS7 are parallel after IOS4. IOS10 needs IOS2/IOS3 and the
-server milestone SER1–SER3. IOS11 is last. **IOS0a also unblocks AND0/AND1**, so the mobile tracks can
-run on two machines once the contract exists.
+IOS2 and IOS3 are parallel after IOS1; IOS5, IOS6, IOS7 are parallel after IOS4. IOS8a follows
+IOS7 and closes M1. IOS10 needs IOS2/IOS3 and the server milestone SER1–SER3; IOS8b needs IOS8a
+and IOS10. IOS11 is last. **IOS0a also unblocks AND0/AND1**, so the mobile tracks can run on two
+machines once the contract exists.
 
 ### 11.1 Release milestones (demo slice first)
 
@@ -903,13 +933,13 @@ rather than one long march:
 
 | Milestone | Content | Why now |
 |---|---|---|
-| **M1 — TestFlight** | IOS0a–IOS7 + a minimal Settings screen (appearance only). Complete offline collection app. | something real to show and to put on a CV, months before the service exists |
+| **M1 — TestFlight** | IOS0a–IOS7 + IOS8a (Settings, About, export/import). Complete offline collection app that can restore itself from a file. | something real to show and to put on a CV, months before the service exists |
 | **M2 — live sync** | service SER1–SER7, then IOS10 (client). Two paired simulators converge. | the headline technical story |
-| **M3 — App Store** | IOS8 (full Settings, sync UI, export/import, accessibility), IOS9 QA, store metadata | public release, AGPL publication |
+| **M3 — App Store** | IOS8b (danger zone, sync settings polish, accessibility), IOS9 QA, store metadata | public release, AGPL publication |
 | **M4 — portfolio** | IOS11 packaging, SER8–SER9 observability/DR, Android next | the polished narrative + second platform |
 
 Nothing in M1 depends on the server, and nothing in M2 changes M1's screens except adding the
-Settings → Sync section.
+Settings → Sync section, which IOS8b then polishes.
 
 Order of work overall: **iOS app → sync service → Android → hardening + packaging**.
 

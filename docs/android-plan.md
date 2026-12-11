@@ -512,8 +512,8 @@ one test asserts every persisted item has a non-empty `apiId`.
 Room entities/DAO/migrations, repository, soft delete + resurrection, added-set query, export/import
 of the canonical envelope, schema-vs-contract test.
 
-**Accept:** in-memory DAO tests for sort/filter/tombstone/resurrect; import is additive and reports
-counts.
+**Accept:** in-memory DAO tests for sort/filter/tombstone/resurrect; import replaces the live set
+per `data-contract.md` §6 (absent rows tombstoned, invalid files refused whole) and reports counts.
 
 ### AND3 — Networking (1 day)
 
@@ -556,10 +556,11 @@ Detail screen, status control, refresh date, story/metadata sections, share, del
 
 Full Settings, export/import, About, Danger zone, accessibility audit, retention copy.
 
-**Accept:** export → import round-trip into a fresh DB restores counts; the danger zone tombstones
-every live row (no hard delete); TalkBack pass; licence acknowledgements render; no hardcoded
-strings outside `strings.xml`; an opt-in live API test (`@Tag("live")`, disabled by default)
-exercises the IGDB and Open Library calls without CI secrets (parity row 27).
+**Accept:** export → import round-trip into a fresh DB restores counts and replaces the live set;
+the shared `export/*.json` vectors pass; the danger zone tombstones every live row (no hard delete);
+TalkBack pass; licence acknowledgements render; no hardcoded strings outside `strings.xml`; an
+opt-in live API test (`@Tag("live")`, disabled by default) exercises the IGDB and Open Library calls
+without CI secrets (parity row 27).
 
 ### AND9 — Sync client (M2, 1–2 days)
 

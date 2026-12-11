@@ -427,17 +427,40 @@ A single JSON file, human-readable, used for backup and platform migration:
 }
 ```
 
-- Import is **additive**: existing ids are skipped, not overwritten; unknown `schemaVersion`
-  refuses with a clear message; malformed items are skipped and counted.
+- Import **replaces the live collection with the file's live set**. It never merges: the user
+  chose the file, so the file wins. The rules, applied in one transaction:
+
+  | File row | Local row | Result |
+  |---|---|---|
+  | live | absent | insert, `rev = 0`, `dirty = 1` |
+  | live | live | overwrite content, status and dates from the file, keep the local `rev`, `dirty = 1` |
+  | live | tombstone | resurrect, `dirty = 1` |
+  | tombstone | live | tombstone it — the file recorded a deletion |
+  | tombstone | tombstone | apply the file's dates and payload, stay tombstoned, `dirty = 1` |
+  | tombstone | absent | insert the tombstone |
+  | absent | live | tombstone it — it is not in the chosen collection |
+  | absent | tombstone | leave it; dropping a tombstone would resurrect the item on the next sync |
+
+  Nothing is ever hard-deleted. Imported and overwritten rows take the file's `created_at` and
+  `modified_at` so the shelf order matches the backup, and `updated_at = now()`.
+- Import is **all or nothing**. A wrong `format`, an unknown `schemaVersion`, an invalid payload,
+  or an `id` that does not equal `UUIDv5(category, apiId)` (§3) refuses the **whole** file with a
+  clear message and changes nothing. Partial imports are not reported because they do not exist.
+- A locally dirty row is overwritten like any other: its unsynced edit is lost. The confirmation's
+  *replaced* count is the only warning — the queue in §5.1 is for a remote change meeting a local
+  edit, and a file the user chose outranks both.
+- Device settings — theme, filters, sort, recent searches — are not collection data and are never
+  in the file or touched by an import.
 - Sync metadata is excluded: `rev`, `dirty` and the conflict queue are device state, not content.
-  Imported items enter with `rev = 0, dirty = 1` so they upload on the next sync.
-- Deleted items are exported (tombstones matter for a later merge) but the UI reports
-  "N items (M deleted)".
+  Rows touched by an import are `dirty = 1` so they upload on the next sync.
+- Deleted items are exported (tombstones matter for a later merge) and the UI reports counts:
+  "N items (M deleted)" for an export, added / replaced / removed for an import.
 - The export **never contains the sync key** and cannot be used to join an existing account. It
   is data, not a credential; a device that has no paired device starts a fresh account and
   imports.
 - The same file is accepted by iOS and Android. This is the migration path if a user never
-  enables sync.
+  enables sync, and it is the reason the format and the replace rules live here and in
+  `shared/fixtures/export/`.
 
 ---
 
@@ -473,7 +496,7 @@ shared/
     │   ├── ol-edition.json           # real edition: contributors, no contributions
     │   ├── ol-edition-contributions-strings.json  # contributions as [String]
     │   └── ol-edition-contributions-objects.json  # contributions as [{ name }]
-    └── merge/
+    ├── merge/
         ├── case-01-add-both-sides.json           # different ids added on each side → union, both upload
         ├── case-02-status-conflict.json          # dirty vs newer remote → staged, not merged
         ├── case-03-delete-vs-edit.json           # local edit, remote tombstone → staged
@@ -484,6 +507,11 @@ shared/
         ├── case-08-tombstone-stub.json           # a deleted row uploads the §5.2 stub
         ├── case-09-tombstone-wins.json           # clean vs newer remote tombstone → deletion applies
         └── case-10-keep-remote.json              # keep-remote adopts the tombstone, keeps local payload
+    └── export/
+        ├── collection.json             # 3 items (game, book, one tombstone), schemaVersion 1
+        ├── replace-before.json         # local rows for the replace case: present, absent, tombstoned
+        ├── replace-after.json          # expected live set after importing collection.json
+        └── reject-bad-item.json        # one malformed item → the whole file is refused
 ```
 
 The five `api/` files without a suffix are verbatim responses copied from `../mosaic`
@@ -535,6 +563,28 @@ Every `merge/*.json` file is one `{input, expected}` pair:
 Every client test suite loads these files, not hand-written copies. That is what prevents the
 iOS and Android merges from diverging silently.
 
+### 8.2 Export vectors
+
+`export/` pins §6, including the replace rules:
+
+- `collection.json` — a valid envelope with three live items (one game, two books) and one
+  tombstone.
+- `replace-before.json` — the local rows a replace starts from: a live row the file overwrites, a
+  tombstone the file resurrects, a live row the file tombstones, and a live row the file lacks.
+- `replace-after.json` — the expected local rows afterwards: the file's values win, the absent row
+  is tombstoned, the local tombstone is resurrected, and nothing is hard-deleted.
+- `reject-bad-item.json` — `collection.json` with one invalid `id`; an importer must refuse the
+  whole file and leave the database unchanged.
+
+A client is judged by importing `collection.json` over `replace-before.json` and comparing the
+result with `replace-after.json` (sorted by `id`), then by importing `reject-bad-item.json` and
+asserting a typed error and a no-op. The comparison ignores `updated_at` — it is the import's
+`now` — and, for a row tombstoned because the file lacks it, the exact `deleted_at` (also `now`).
+A row tombstoned by a file tombstone takes the file's `deleted_at`. Inserted rows are
+`rev = 0, dirty = 1`; overwritten and resurrected rows **keep the local `rev`** and become
+`dirty = 1`, so the next push uses the server's revision and does not stage a false conflict. An
+`id` that does not equal `UUIDv5(category, apiId)` (§3) is a bad item, not a repair opportunity.
+
 ---
 
 ## 9. New-client checklist
@@ -550,7 +600,8 @@ A client is contract-compliant when:
       only by an explicit user choice (`§5.1`);
 - [ ] it uploads the §5.2 stub for tombstones;
 - [ ] it resets `rev`/`dirty` on every row when joining a different account (§5.1);
-- [ ] its export round-trips through import without data loss;
+- [ ] its export round-trips through import without data loss, and an import replaces the live
+      set exactly (`export/*.json`);
 - [ ] it never uses a device clock to decide a conflict (dates are display only);
 - [ ] it treats `deleted_at` as a tombstone, never a hard delete, until a GC exists;
-- [ ] it handles an unknown `schemaVersion` without crashing.
+- [ ] it refuses an unknown `schemaVersion` with a clear message instead of crashing.

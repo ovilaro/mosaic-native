@@ -90,7 +90,7 @@ Grafana and k6 are AGPL-3.0 and stay separate from the shipped clients.
 
 - **Runtime components** ship their licence text with the product: the app bundles GRDB and Inter,
   and the server image carries its runtime notices in `/licenses` (SER9).
-- The **About** screens (iOS IOS8, Android AND8) render the shipped acknowledgements from this
+- The **About** screens (iOS IOS8a, Android AND8) render the shipped acknowledgements from this
   file.
 - A new dependency is added here **before or with** the change that introduces it, never afterwards.
 - Prefer permissive licences (MIT, Apache-2.0, BSD, ISC, OFL). A copyleft or otherwise

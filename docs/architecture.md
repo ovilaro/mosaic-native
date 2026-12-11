@@ -250,7 +250,7 @@ the index below is canonical until then.
 | Contract | OpenAPI lint + `shared/fixtures/merge/` vectors executed by **both** clients | CI |
 | Conflict decisions | queue + keep-local / keep-remote cases from `shared/fixtures/merge/`, then two simulators | CI + manual |
 | Pairing / accounts | create, rotate, delete, TTL, single-use claim, wrong-secret | CI + two simulators |
-| End-to-end | two simulators + local server | manual, recorded in `docs/qa.md` |
+| End-to-end | two simulators + local server | manual, recorded in `docs/qa/` |
 | Load | k6 profile against the dev host | before deploys |
 | Disaster recovery | restore drill from object storage | monthly, logged in `server/deploy/runbooks/restore.md` |
 

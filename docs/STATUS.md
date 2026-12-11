@@ -1,12 +1,12 @@
 # Status
 
-Last updated: **2026-12-10**
+Last updated: **2026-12-11**
 
 **Phase IDs**
 
 | Prefix | Track |
 |---|---|
-| `IOS` | iOS client — `IOS0a`, `IOS0b`, `IOS1` … `IOS11` |
+| `IOS` | iOS client — `IOS0a`, `IOS0b`, `IOS1` … `IOS8a`, `IOS8b`, `IOS9` … `IOS11` |
 | `AND` | Android client — `AND0` … `AND9` |
 | `SER` | Sync service — `SER1` … `SER9` |
 | `M` | Product milestones — `M1` … `M4` |
@@ -23,22 +23,31 @@ confirmation, tombstones the row and pops. `ItemShare` prefetches the cover (10 
 downsampled to a 1200 px JPEG) and shares it with a `.txt` (name, short description, summary, book
 link); a missing or failing cover shares text only, never a failed export. The fast lane is green
 with **88 tests**; `xcodebuild test` on the paired iPhone passes **43 app unit tests and 9 UI
-tests**. The shared verifier is green (19 JSON files, 10 merge cases). The M1 TestFlight slice
-(IOS0a–IOS7) is complete; no Android or server application code.
+tests**. The shared verifier is green (23 JSON files, 10 merge cases, 4 export vectors). **IOS8 is
+split**: IOS8a
+(Settings, About, export/import) closes M1; IOS8b (danger zone, sync settings polish, accessibility)
+comes after IOS10 in M3. The M1 slice is **IOS0a–IOS7 + IOS8a** and IOS8a is the next task; no
+Android or server application code.
+
+A hands-on device pass on 2026-12-11 found **eight UI/UX issues** in the IOS0a–IOS7 slice — image
+caching, filter state and colours, the tab bar on detail, search recents, Refresh Date, the delete
+confirmation and an empty share. They are logged in [`docs/qa/`](qa/) with the options considered
+and a decision each. IOS8a ships first; the fixes follow, and new findings join the same round.
 
 ## Next action
 
-**IOS8 — settings, About, export/import and accessibility polish** on iOS: `Features/Settings/*`,
-export/import, the danger zone, attribution, privacy manifest and the accessibility audit. The
-**M1 TestFlight cut** may go out now that IOS0a–IOS7 are complete. **AND1** waits for AND0;
-**SER1** needs Node 22 and pnpm on the dev host.
+**IOS8a — Settings, About, export/import** on iOS: a real `Features/Settings/*`, the §6 export
+file, replace-on-import with strict all-or-nothing validation, the shared `export/` fixtures and
+the acknowledgement/privacy audit ([`ios-plan.md`](ios-plan.md) §11). Then the **M1 QA round 1**
+fixes ([`docs/qa/`](qa/)), then the **M1 TestFlight cut**. **AND1** waits for AND0; **SER1** needs
+Node 22 and pnpm on the dev host.
 
 ## Tracks
 
 | Track | Plan | Next task | Blocked by |
 |---|---|---|---|
-| Contract | `docs/data-contract.md` | — **IOS0a done**: schema, payload schema, fixtures, verifier | — |
-| iOS | `docs/ios-plan.md` §11 | **IOS8** — settings, About, export/import (IOS7 detail done) | IOS7 (done) |
+| Contract | `docs/data-contract.md` | — **export vectors done** (§8.2 fixtures + verifier); the replace rules land with IOS8a/AND2 | — |
+| iOS | `docs/ios-plan.md` §11 | **IOS8a** — Settings, About, export/import (IOS7 detail done) | IOS7 (done) |
 | Android | `docs/android-plan.md` §12 | **AND0** — Gradle, modules, theme, CI | nothing (AND1 needs IOS0a, done) |
 | Sync service | `docs/server-plan.md` §7 | **SER1** — scaffold, Postgres, health endpoints on the dev host | Node 22 + pnpm on a laptop; dev host with Docker |
 
@@ -52,6 +61,10 @@ with this file, fix the plans.
 - **AND1 does not wait for IOS1.** It waits for IOS0a. The contract and its fixtures are the
   authority, not the iOS code.
 - **IOS10 waits for service SER1–SER3** (state + CAS exist before the client can be tested).
+- **IOS8b waits for IOS10.** Its danger-zone copy names the synced scope and must be refused while
+  a conflict decision is pending, and its accessibility audit must cover the sync screens.
+- **The M1 cut goes out after IOS8a and the QA round.** IOS8a is part of M1; the round's fixes
+  close the slice.
 - **IOS1 and AND1 may run at the same time** on different machines; the trees never overlap.
 - Two parallel tracks is the realistic limit for one reviewer; three is not.
 

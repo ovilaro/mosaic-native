@@ -11,9 +11,11 @@ collection is encrypted on the device before it is uploaded, and the server cann
 payload (**IOS1**), the local store (**IOS2**), the network layer (**IOS3**), the app shell
 (**IOS4**), the collection shelf (**IOS5**), search (**IOS6**) and detail (**IOS7**) are done. The
 app builds, the package's 88 tests pass, and the iOS app passes 43 unit tests and 9 UI tests on a
-physical iPhone. The M1 TestFlight slice (IOS0a–IOS7) is complete; next is **IOS8** (settings,
-About, export/import, accessibility polish). **AND0** (Android) and **SER1** (sync service) have
-not started. The documents in [`docs/`](docs/) are the source of truth.
+physical iPhone. The M1 slice is **IOS0a–IOS7 + IOS8a** (Settings, About, export/import), and
+IOS8a is next — **IOS8** was split so the sync-dependent settings screens (IOS8b) wait for the
+sync client. A hands-on device pass logged eight UI issues (see [Field testing](#field-testing));
+those fixes follow IOS8a and close the slice before the TestFlight cut. **AND0** (Android) and
+**SER1** (sync service) have not started. The documents in [`docs/`](docs/) are the source of truth.
 
 ---
 
@@ -26,8 +28,33 @@ not started. The documents in [`docs/`](docs/) are the source of truth.
 - **Offline-first** — the collection lives in a local database; the app is fully usable in
   airplane mode and without ever touching the network.
 - **Themes** — light, dark, or follow the system.
-- **Export / import** — a readable JSON file that moves a collection between devices and platforms.
+- **Export / import** — a readable JSON file that moves a collection between devices and
+  platforms; importing replaces this device's collection with the file.
 - **Optional sync** — an anonymous account, a sync key, QR pairing, and encrypted payloads.
+
+## Field testing
+
+The app is tested by hand in dedicated passes by the repository owner on a physical iPhone, and
+what those turn up is written down — with the options and the decision — in one file per pass
+under [`docs/qa/`](docs/qa/). Nothing in those files was filed by a tool: each entry is a person
+using the app and noticing something.
+
+[iOS round 1](docs/qa/ios-2026-12-11-m1-round-1.md) (2026-12-11, the IOS0a–IOS7 slice)
+found eight issues:
+
+| Area | What was found | Status |
+|---|---|---|
+| Collection | Covers take a visible beat to appear; large book covers are worst | proposed |
+| Collection | The filter button signals "active" only by turning blue — the default tint | proposed |
+| Detail | The tab bar keeps the old status after you change an item's status | proposed |
+| Filter sheet | Category rows use a text grey as a card fill, in both themes | proposed |
+| Search | Recent searches fill up with every prefix typed, not the finished query | proposed |
+| Detail | "Refresh Date" behaves like a debug button, not a feature | proposed |
+| Detail | The delete confirmation is bottom-anchored and can drop its Cancel button | proposed |
+| Detail | Sharing to WhatsApp sends an empty message | proposed |
+
+IOS8a is built before this round's fixes; anything new found while building it joins the same
+round rather than opening a new one.
 
 ## How it works
 
@@ -66,7 +93,7 @@ mosaic-native/
 ├── android/    Jetpack Compose app (Hilt, Retrofit, Room)
 ├── server/     sync API (TypeScript, Fastify, Zod, Postgres)
 ├── shared/     contract: SQL schema, payload schema, fixtures (OpenAPI at SER1)
-└── docs/       architecture, plans, parity, publishing
+└── docs/       architecture, plans, parity, QA, publishing
 ```
 
 ## Documentation
@@ -79,6 +106,7 @@ mosaic-native/
 | [`docs/ios-plan.md`](docs/ios-plan.md) | iOS implementation brief: decisions, phases, Liquid Glass UI, test plan |
 | [`docs/android-plan.md`](docs/android-plan.md) | Android implementation brief: modules, Room, Retrofit, M3 Expressive |
 | [`docs/parity.md`](docs/parity.md) | the 27 Flutter defects not to reproduce, mapped to the phases that test them |
+| [`docs/qa/`](docs/qa/) | hands-on QA rounds, one file per platform and pass: options, decision, what shipped |
 | [`docs/sync-service.md`](docs/sync-service.md) | sync protocol, crypto, threat model, accounts, quotas |
 | [`docs/server-plan.md`](docs/server-plan.md) | server implementation brief: tasks, CI, acceptance gates |
 | [`docs/publishing.md`](docs/publishing.md) | repo hygiene and the pre-public audit |
@@ -136,7 +164,7 @@ working when those trees exist.
 
 | Track | Phases | Milestone |
 |---|---|---|
-| iOS | IOS0a–IOS11 | TestFlight build after IOS7; App Store after IOS9 |
+| iOS | IOS0a–IOS11 | TestFlight build after IOS8a; App Store after IOS9 |
 | Sync service | SER1–SER9 | two devices converging |
 | Android | AND0–AND9 | offline app, then sync |
 

@@ -39,7 +39,7 @@ Phase IDs: `IOS*` iOS client, `AND*` Android client (see `STATUS.md`).
 | 21 | Search | Open Library throttled at 250 ms (4 req/s), above its 3 req/s identified limit | ≥ 400 ms spacing; `User-Agent` always sent | IOS3 / AND3 |
 | 22 | Search | Token validity from a local clock; a `401` is never retried (`igdb_auth_result.dart:38`) | Expiry `issued + expires_in − 300`; cache securely; retry once on `401`, then fail cleanly | IOS3 / AND3 |
 | 23 | Search | No per-source progress, retry, empty state or recent searches | Per-source progress, retry, real empty states, recent searches | IOS6 / AND6 |
-| 24 | UI | Fixed type sizes; images and icons have no screen-reader labels | Scalable type; every image and icon labelled | IOS4–IOS8 / AND4–AND8 |
+| 24 | UI | Fixed type sizes; images and icons have no screen-reader labels | Scalable type; every image and icon labelled | IOS4–IOS8b / AND4–AND8 |
 | 25 | UI | Floating button overlaps the last grid row | Content inset clears the navigation/FAB chrome | IOS5 / AND5 |
 | 26 | Build | Font downloaded at runtime (`google_fonts`) | Font bundled; text renders offline | IOS0b / AND0 |
 | 27 | Tests | API smoke checks live in a separate manual collection (`hurl/`) | Opt-in live API test, disabled by default, runs without CI secrets | IOS9 / AND8 |

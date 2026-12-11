@@ -48,6 +48,11 @@ STUB_DISPLAY = {
     "name": "Stub name", "shortDesc": "", "thumbURL": None, "coverURL": None,
     "summary": None, "storyInfo": [], "itemInfo": [],
 }
+EXPORT_ENVELOPE_KEYS = {"format", "schemaVersion", "exportedAt", "items"}
+EXPORT_ITEM_KEYS = {
+    "id", "status", "createdAt", "modifiedAt", "detailState", "deletedAt", "payload",
+}
+EXPORT_ROWS_KEYS = {"description", "rows"}
 
 failures: list[str] = []
 checks = 0
@@ -560,6 +565,152 @@ def check_merge_case(path: Path) -> None:
             check(conflict.get("item_id") in by_id, f"{rel}: conflict[{index}] has no row")
 
 
+# --------------------------------------------------------------------------- export vectors
+
+
+def check_export_item(item, where: str) -> None:
+    if not isinstance(item, dict):
+        check(False, f"{where}: item is not an object")
+        return
+    check(set(item) == EXPORT_ITEM_KEYS, f"{where}: export item keys are {sorted(item)}")
+    check(item.get("status") in STATUSES, f"{where}: bad status")
+    check(item.get("detailState") in DETAIL_STATES, f"{where}: bad detailState")
+    for key in ("createdAt", "modifiedAt"):
+        value = item.get(key)
+        check(isinstance(value, (int, float)) and not isinstance(value, bool),
+              f"{where}: {key} is not numeric")
+    deleted = item.get("deletedAt")
+    check(deleted is None or isinstance(deleted, (int, float)) and not isinstance(deleted, bool),
+          f"{where}: deletedAt is neither null nor numeric")
+    check_payload(item.get("payload"), f"{where}.payload", allow_stub=False)
+    payload = item.get("payload") if isinstance(item.get("payload"), dict) else {}
+    check(item.get("id") == item_id(payload.get("category", ""), payload.get("apiId", "")),
+          f"{where}: id is not UUIDv5(category:apiId)")
+
+
+def check_export_envelope(path: Path):
+    data = load(path)
+    if data is None:
+        return None
+    rel = path.relative_to(ROOT)
+    check(set(data) == EXPORT_ENVELOPE_KEYS, f"{rel}: top-level keys are {sorted(data)}")
+    check(data.get("format") == "mosaic-collection", f"{rel}: bad format")
+    check(data.get("schemaVersion") == 1, f"{rel}: schemaVersion is not 1")
+    check(isinstance(data.get("exportedAt"), str) and data.get("exportedAt") != "",
+          f"{rel}: exportedAt is not a non-empty string")
+    items = data.get("items")
+    check(isinstance(items, list), f"{rel}: items is not an array")
+    items = items if isinstance(items, list) else []
+    ids = [item.get("id") for item in items if isinstance(item, dict)]
+    check(len(ids) == len(set(ids)), f"{rel}: duplicate ids")
+    for index, item in enumerate(items):
+        check_export_item(item, f"{rel}: items[{index}]")
+    return data
+
+
+def check_export_rows(path: Path):
+    data = load(path)
+    if data is None:
+        return None
+    rel = path.relative_to(ROOT)
+    check(set(data) == EXPORT_ROWS_KEYS, f"{rel}: top-level keys are {sorted(data)}")
+    rows = data.get("rows")
+    check(isinstance(rows, list), f"{rel}: rows is not an array")
+    rows = rows if isinstance(rows, list) else []
+    for index, row in enumerate(rows):
+        check_row(row, f"{rel}: rows[{index}]")
+    check_sorted(rows, "id", f"{rel}: rows")
+    return data
+
+
+def simulate_replace(items: list, before_rows: list) -> tuple[dict, set]:
+    """docs/data-contract.md §6: the file wins; nothing is hard-deleted.
+
+    `updated_at` is the import's `now` and the deleted_at of a row tombstoned by
+    absence is the import time too, so both are compared loosely.
+    """
+    rows = {row["id"]: dict(row) for row in before_rows}
+    file_ids = set()
+
+    for item in items:
+        payload = item["payload"]
+        identifier = item["id"]
+        file_ids.add(identifier)
+        existing = rows.get(identifier)
+        rows[identifier] = {
+            "id": identifier,
+            "api_id": payload.get("apiId"),
+            "category": payload.get("category"),
+            "status": item["status"],
+            "created_at": item["createdAt"],
+            "modified_at": item["modifiedAt"],
+            "detail_state": item["detailState"],
+            "payload": payload,
+            "updated_at": 0,
+            "deleted_at": item["deletedAt"],
+            "rev": existing["rev"] if existing is not None else 0,
+            "dirty": 1,
+        }
+
+    absent = set(rows) - file_ids
+    for identifier in absent:
+        row = rows[identifier]
+        if row["deleted_at"] is None:
+            row["deleted_at"] = "now"
+            row["dirty"] = 1
+
+    return rows, absent
+
+
+def check_export_vectors() -> None:
+    collection = check_export_envelope(FIXTURES / "export" / "collection.json")
+    before = check_export_rows(FIXTURES / "export" / "replace-before.json")
+    after = check_export_rows(FIXTURES / "export" / "replace-after.json")
+    if collection is None or before is None or after is None:
+        return
+
+    simulated, absent = simulate_replace(collection["items"], before["rows"])
+    expected = {row["id"]: row for row in after["rows"]}
+    check(set(simulated) == set(expected), "replace-after: row set does not match the §6 result")
+
+    for identifier, want in expected.items():
+        got = simulated.get(identifier)
+        if got is None:
+            continue
+        where = f"replace-after: {identifier[:8]}"
+        for key in ("status", "created_at", "modified_at", "detail_state", "payload", "rev", "dirty"):
+            check(got[key] == want[key], f"{where}: {key} does not match the §6 result")
+        if identifier in absent:
+            check(want["deleted_at"] is not None,
+                  f"{where}: a row absent from the file must be tombstoned")
+        else:
+            check(got["deleted_at"] == want["deleted_at"], f"{where}: deleted_at is wrong")
+
+    # One deliberately broken id, nothing else different: an importer must refuse it whole.
+    bad = load(FIXTURES / "export" / "reject-bad-item.json")
+    if bad is None:
+        return
+    check(bad.get("format") == collection.get("format"), "reject-bad-item: format changed")
+    check(bad.get("schemaVersion") == collection.get("schemaVersion"),
+          "reject-bad-item: schemaVersion changed")
+    bad_items = bad.get("items") if isinstance(bad.get("items"), list) else []
+    check(len(bad_items) == len(collection["items"]), "reject-bad-item: item count changed")
+    differences = [
+        index for index, (good, broken) in enumerate(zip(collection["items"], bad_items))
+        if good != broken
+    ]
+    check(len(differences) == 1, "reject-bad-item: expected exactly one broken item")
+    if len(differences) == 1:
+        index = differences[0]
+        good = collection["items"][index]
+        broken = bad_items[index]
+        check(isinstance(broken, dict) and {**broken, "id": good["id"]} == good,
+              "reject-bad-item: the broken item differs beyond its id")
+        payload = broken.get("payload") if isinstance(broken, dict) else {}
+        check(broken.get("id") != item_id(payload.get("category", ""), payload.get("apiId", "")),
+              "reject-bad-item: the broken id must violate the UUIDv5 rule")
+
+
 # --------------------------------------------------------------------------- top level
 
 
@@ -617,12 +768,19 @@ def main() -> int:
     for path in merge_files:
         check_merge_case(path)
 
+    export_files = sorted((FIXTURES / "export").glob("*.json"))
+    check(len(export_files) == 4, f"fixtures/export: expected four files, found {len(export_files)}")
+    check_export_vectors()
+
     for failure in failures:
         print(f"FAIL {failure}")
     if failures:
         print(f"\n{len(failures)} failure(s) across {checks} checks")
         return 1
-    print(f"PASS {len(json_files)} JSON files, {len(merge_files)} merge cases, {checks} checks")
+    print(
+        f"PASS {len(json_files)} JSON files, {len(merge_files)} merge cases, "
+        f"{len(export_files)} export vectors, {checks} checks"
+    )
     return 0
 
 

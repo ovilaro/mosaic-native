@@ -5,7 +5,8 @@ A small, self-hostable sync API for the Mosaic apps. The apps are fully offline-
 password, no name. The server stores encrypted item blobs it cannot read, keyed by an account
 whose only credential is a 256-bit sync key held on the devices.
 
-Status: spec. Code lives in `server/` (milestones SER1–SER9). Nothing in IOS0a–IOS9 depends on it.
+Status: spec. Code lives in `server/` (milestones SER1–SER9). Nothing in IOS0a–IOS8a depends on
+it; IOS8b and IOS10 do.
 
 Related: `docs/architecture.md`, `docs/data-contract.md`, `docs/ios-plan.md` §5.5.
 
