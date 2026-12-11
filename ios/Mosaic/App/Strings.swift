@@ -144,7 +144,111 @@ enum Strings {
     static let about = "About"
     static let version = "Version"
     static let versionUnavailable = "—"
-    static let syncOptional = "Sync is optional. Your collection works offline."
+
+    // Settings: About (IOS8a)
+    static let aboutMosaic = "About Mosaic"
+    static let aboutBlurb = """
+        A quiet shelf for the games you play and the books you read. It works \
+        offline, and your collection stays on this device.
+        """
+    static let build = "Build"
+    static let poweredByIGDB = "Powered by IGDB"
+    static let openLibraryAttribution = "Book data from Open Library"
+    static let agpl = "GNU AGPL-3.0"
+    static let acknowledgements = "Acknowledgements"
+    static let privacyPolicy = "Privacy Policy"
+    static let acknowledgementUnavailable = "The licence text is unavailable in this build."
+
+    static let igdbURL = URL(string: "https://www.igdb.com")
+    static let openLibraryURL = URL(string: "https://openlibrary.org")
+    static let agplURL = URL(string: "https://www.gnu.org/licenses/agpl-3.0.html")
+
+    // Settings: Data (IOS8a)
+    static let data = "Data"
+    static let exportCollection = "Export Collection"
+    static let importCollection = "Import Collection"
+    static let dataFooter = """
+        Backups are plain JSON. They contain your collection and never your sync key.
+        """
+    static let exportCompleteTitle = "Collection Exported"
+    static let importTitle = "Replace your collection?"
+    static let replace = "Replace"
+    static let importCompleteTitle = "Collection Imported"
+    static let exportFailedTitle = "Couldn't export your collection"
+    static let exportFailedMessage = "Your collection was not changed. Please try again."
+    static let importFailedTitle = "Couldn't import that file"
+    static let importInvalidFileMessage =
+        "This isn't a valid Mosaic collection file. Nothing was changed."
+    static let importFutureVersionMessage = """
+        This backup was made by a newer version of Mosaic. Nothing was changed.
+        """
+    static let importReadFailedMessage =
+        "That file couldn't be read. Nothing was changed."
+    static let exportEmptyTitle = "Nothing to export"
+    static let exportEmptyMessage = """
+        Your collection is empty, so there is nothing to export.
+        """
+    static let importEmptyTitle = "Nothing to import"
+    static let importEmptyMessage = """
+        This file has no items to import. Nothing was changed.
+        """
+    static let importStoreFailedMessage = """
+        Your collection couldn't be read or replaced. Nothing was changed. Please try again.
+        """
+
+    static func exportCompleteMessage(_ count: Int, _ deleted: Int) -> String {
+        "Exported \(count) items (\(deleted) deleted)."
+    }
+
+    static func importMessage(
+        _ summary: ImportSummary,
+        itemCount: Int,
+        deletedCount: Int
+    ) -> String {
+        """
+        This file has \(itemCount) items (\(deletedCount) deleted).
+
+        Added: \(summary.added)
+        Replaced: \(summary.replaced)
+        Removed: \(summary.removed)
+
+        Items that are not in the file are removed. This cannot be undone.
+        """
+    }
+
+    static func importCompleteMessage(_ summary: ImportSummary) -> String {
+        "\(summary.added) added, \(summary.replaced) replaced, \(summary.removed) removed."
+    }
+
+    // Privacy (IOS8a)
+    static let privacyIntro = """
+        Mosaic keeps your collection on this device. It has no account, no analytics \
+        and no tracking.
+        """
+    static let privacyCollectionTitle = "Your collection"
+    static let privacyCollectionBody = """
+        Games, books, statuses, dates and recent searches are stored in a database on \
+        this device. An export file is created only when you ask for one, and Mosaic \
+        never uploads it.
+        """
+    static let privacyCoversTitle = "Covers and search"
+    static let privacyCoversBody = """
+        Cover images and search results come from IGDB and Open Library. Those services \
+        receive the request needed to answer, including your IP address and the app's \
+        user agent, under their own privacy terms.
+        """
+    static let privacySyncTitle = "Sync"
+    static let privacySyncBody = """
+        This version has no account and no sync service. When sync arrives it will be \
+        optional and end-to-end encrypted, so the service will never receive readable \
+        collection content.
+        """
+    static let privacyDeletionTitle = "Deleting your data"
+    static let privacyDeletionBody = """
+        Deleting an item removes it from this device. Deleting the app removes the whole \
+        collection from this device. Backup files you saved elsewhere are yours to keep \
+        or delete.
+        """
 
     static func themeName(_ preference: ThemePreference) -> String {
         switch preference {

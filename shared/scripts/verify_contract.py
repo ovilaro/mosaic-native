@@ -605,6 +605,10 @@ def check_export_envelope(path: Path):
     check(len(ids) == len(set(ids)), f"{rel}: duplicate ids")
     for index, item in enumerate(items):
         check_export_item(item, f"{rel}: items[{index}]")
+    # §6: a file with no live items is not a collection — it would wipe the
+    # collection it is imported into, so both clients refuse it.
+    check(any(isinstance(item, dict) and item.get("deletedAt") is None for item in items),
+          f"{rel}: items must include at least one live item")
     return data
 
 

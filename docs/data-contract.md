@@ -442,7 +442,9 @@ A single JSON file, human-readable, used for backup and platform migration:
   | absent | tombstone | leave it; dropping a tombstone would resurrect the item on the next sync |
 
   Nothing is ever hard-deleted. Imported and overwritten rows take the file's `created_at` and
-  `modified_at` so the shelf order matches the backup, and `updated_at = now()`.
+  `modified_at` so the shelf order matches the backup, and `updated_at = now()`. All four
+  timestamps are stored as whole seconds — every write truncates sub-second precision — so an
+  export stays readable and diffable and a re-import of the same file compares equal.
 - Import is **all or nothing**. A wrong `format`, an unknown `schemaVersion`, an invalid payload,
   or an `id` that does not equal `UUIDv5(category, apiId)` (§3) refuses the **whole** file with a
   clear message and changes nothing. Partial imports are not reported because they do not exist.
@@ -455,6 +457,11 @@ A single JSON file, human-readable, used for backup and platform migration:
   Rows touched by an import are `dirty = 1` so they upload on the next sync.
 - Deleted items are exported (tombstones matter for a later merge) and the UI reports counts:
   "N items (M deleted)" for an export, added / replaced / removed for an import.
+- An export needs at least one **live** item: an empty collection, or one that is only tombstones,
+  is refused rather than written as a file that would wipe the collection it is imported into. A
+  file with no live items is refused at import for the same reason: to a user, a collection with
+  nothing on the shelf is empty. A file that has live items may — and should — also carry
+  tombstones.
 - The export **never contains the sync key** and cannot be used to join an existing account. It
   is data, not a credential; a device that has no paired device starts a fresh account and
   imports.

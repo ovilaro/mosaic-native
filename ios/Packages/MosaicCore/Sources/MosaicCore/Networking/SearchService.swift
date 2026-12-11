@@ -136,7 +136,7 @@ public actor SearchService: SearchProviding {
         let (gameResults, gameState) = Self.unpack(gameResult)
         let (bookResults, bookState) = Self.unpack(bookResult)
 
-        var response = SearchResponse(
+        let response = SearchResponse(
             query: term,
             page: page,
             results: Self.interleave(gameResults, bookResults),

@@ -13,41 +13,45 @@ Last updated: **2026-12-11**
 
 ## Where the project is
 
-**IOS7 is done: detail.** A card pushes `DetailView`: inline title, solid cover card, short
-description, glass segmented status picker, "Refresh Date" with an info popover, summary, story
-sections and the 1:2 metadata table. A book stored `pending` fetches its Open Library work and first
-edition concurrently in `.task`; success stores both documents verbatim and recomputes `display`,
-failure keeps the search-derived content with a Retry and moves only `detail_state` (the user-facing
-date does not jump). Status, refresh, share and delete surface typed failures; delete asks for
-confirmation, tombstones the row and pops. `ItemShare` prefetches the cover (10 s timeout,
-downsampled to a 1200 px JPEG) and shares it with a `.txt` (name, short description, summary, book
-link); a missing or failing cover shares text only, never a failed export. The fast lane is green
-with **88 tests**; `xcodebuild test` on the paired iPhone passes **43 app unit tests and 9 UI
-tests**. The shared verifier is green (23 JSON files, 10 merge cases, 4 export vectors). **IOS8 is
-split**: IOS8a
-(Settings, About, export/import) closes M1; IOS8b (danger zone, sync settings polish, accessibility)
-comes after IOS10 in M3. The M1 slice is **IOS0a–IOS7 + IOS8a** and IOS8a is the next task; no
+**IOS8a is done: Settings, About, export and import.** The Settings tab is a real
+`Features/Settings/*`: Appearance (White / Black / System), an About screen with the version,
+"Powered by IGDB", Open Library, the AGPL licence, the shipped GRDB and Inter acknowledgement
+texts and a local privacy statement, and a Data section. Export writes the §6 JSON through
+`fileExporter` (`format`, `schemaVersion: 1`, tombstones included, no `rev`/`dirty`, no key);
+import reads it through `.fileImporter` and **replaces the live collection with the file's live
+set** in one transaction: absent rows are tombstoned, file tombstones are applied, a live file row
+resurrects a local tombstone, nothing is hard-deleted, and any malformed item refuses the whole
+file with the database untouched. The confirmation and result name added / replaced / removed;
+a second import of the same file is a no-op. Device settings are never touched. `MosaicCore`
+carries `CollectionFile` and `CollectionTransferring`; the importer executes the shared
+`export/` vectors. The fast lane is green with **109 tests**; `xcodebuild build` is green, and the
+last device pass ran **54 app unit tests and 10 UI tests** green, including the new Settings/About
+screen. **IOS8 is split**: IOS8a (Settings, About, export/import) closes M1; IOS8b (danger zone,
+sync settings polish, accessibility) comes after IOS10 in M3. The M1 slice is **IOS0a–IOS8a**; no
 Android or server application code.
 
 A hands-on device pass on 2026-12-11 found **eight UI/UX issues** in the IOS0a–IOS7 slice — image
 caching, filter state and colours, the tab bar on detail, search recents, Refresh Date, the delete
 confirmation and an empty share. They are logged in [`docs/qa/`](qa/) with the options considered
-and a decision each. IOS8a ships first; the fixes follow, and new findings join the same round.
+and a decision each. IOS8a has shipped first; those fixes close the slice, and new findings join
+the same round.
 
 ## Next action
 
-**IOS8a — Settings, About, export/import** on iOS: a real `Features/Settings/*`, the §6 export
-file, replace-on-import with strict all-or-nothing validation, the shared `export/` fixtures and
-the acknowledgement/privacy audit ([`ios-plan.md`](ios-plan.md) §11). Then the **M1 QA round 1**
-fixes ([`docs/qa/`](qa/)), then the **M1 TestFlight cut**. **AND1** waits for AND0; **SER1** needs
-Node 22 and pnpm on the dev host.
+**M1 QA round 1 fixes** on iOS ([`docs/qa/`](qa/) and [`ios-plan.md`](ios-plan.md) §11): image
+cache and card-sized covers, the filter active state and surface token, hiding the tab bar on
+detail, recording search recents on submit/action, removing or reframing Refresh Date, an alert
+for delete, and a plain-text share fallback. Then the **M1 TestFlight cut**. The IOS8a device pass
+is green (54 unit, 10 UI), review fixes included; the next device pass follows the QA round 1
+fixes. **AND1** waits for AND0; **SER1**
+needs Node 22 and pnpm on the dev host.
 
 ## Tracks
 
 | Track | Plan | Next task | Blocked by |
 |---|---|---|---|
-| Contract | `docs/data-contract.md` | — **export vectors done** (§8.2 fixtures + verifier); the replace rules land with IOS8a/AND2 | — |
-| iOS | `docs/ios-plan.md` §11 | **IOS8a** — Settings, About, export/import (IOS7 detail done) | IOS7 (done) |
+| Contract | `docs/data-contract.md` | — **export vectors done** (§8.2 fixtures + verifier); the replace rules are implemented by IOS8a, AND2 will execute the same vectors | — |
+| iOS | `docs/ios-plan.md` §11 | **M1 QA round 1 fixes**, then the TestFlight cut (IOS8a done) | — |
 | Android | `docs/android-plan.md` §12 | **AND0** — Gradle, modules, theme, CI | nothing (AND1 needs IOS0a, done) |
 | Sync service | `docs/server-plan.md` §7 | **SER1** — scaffold, Postgres, health endpoints on the dev host | Node 22 + pnpm on a laptop; dev host with Docker |
 

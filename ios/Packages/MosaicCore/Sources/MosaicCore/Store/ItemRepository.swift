@@ -112,7 +112,7 @@ public extension ItemRepository {
 
 /// The GRDB implementation. An actor because it owns the write path: concurrent
 /// callers are serialised, and no feature ever touches the database directly.
-public actor StoreItemRepository: ItemRepository {
+public actor StoreItemRepository: ItemRepository, CollectionTransferring {
     private let database: AppDatabase
 
     public init(database: AppDatabase) {
@@ -166,6 +166,56 @@ public actor StoreItemRepository: ItemRepository {
     public func pendingConflictCount() async throws -> Int {
         try await database.writer.read { db in
             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM sync_conflict") ?? 0
+        }
+    }
+
+    // MARK: Collection transfer (IOS8a)
+
+    public func storedItems() async throws -> [Item] {
+        try await database.writer.read { db in
+            try AppDatabase.fetchAllStoredItems(db)
+        }
+    }
+
+    public func replaceCollection(
+        with file: CollectionFile,
+        now: Date
+    ) async throws -> ImportSummary {
+        try await database.writer.write { db in
+            let before = try AppDatabase.fetchAllStoredItems(db)
+            let beforeByID = Dictionary(
+                before.map { ($0.id, $0) },
+                uniquingKeysWith: { first, _ in first }
+            )
+            let fileIDs = Set(file.items.map(\.id))
+            let summary = ImportSummary(file: file, current: before)
+
+            for fileItem in file.items {
+                let existing = beforeByID[fileItem.id]
+                // A second import of the same file must change nothing, not even
+                // `updated_at` or `dirty`.
+                if let existing, fileItem.matches(existing) { continue }
+
+                let row = fileItem.makeItem(rev: existing?.rev ?? 0, now: now)
+                if existing == nil {
+                    try AppDatabase.insert(row, in: db)
+                } else {
+                    try AppDatabase.update(row, in: db)
+                }
+            }
+
+            // The file is the chosen collection: a live row it does not mention
+            // leaves the shelf. A local tombstone stays untouched, because dropping
+            // it would resurrect the item on the next sync.
+            for row in before where !fileIDs.contains(row.id) && row.deletedAt == nil {
+                var tombstone = row
+                tombstone.deletedAt = now
+                tombstone.updatedAt = now
+                tombstone.dirty = true
+                try AppDatabase.update(tombstone, in: db)
+            }
+
+            return summary
         }
     }
 

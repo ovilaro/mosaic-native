@@ -183,6 +183,16 @@ public final class AppDatabase: Sendable {
         ).map { try ItemRecord(row: $0).item() }
     }
 
+    /// Every row, tombstones included, in export order. Strict on purpose: an
+    /// unreadable row must fail the export rather than lose an item silently.
+    static func fetchAllStoredItems(_ db: Database) throws -> [Item] {
+        let rows = try Row.fetchAll(
+            db,
+            sql: "SELECT \(columns) FROM item ORDER BY created_at ASC, id ASC"
+        )
+        return try rows.map { try ItemRecord(row: $0).item() }
+    }
+
     /// A row including tombstones: the only lookup that may resurrect one.
     static func fetchStoredItem(_ db: Database, id: UUID) throws -> Item? {
         try Row.fetchOne(
@@ -305,12 +315,12 @@ struct ItemRecord {
         apiId = item.apiId
         category = item.category.rawValue
         status = item.status.rawValue
-        createdAt = item.createdAt.timeIntervalSince1970
-        modifiedAt = item.modifiedAt.timeIntervalSince1970
+        createdAt = item.createdAt.wholeSeconds.timeIntervalSince1970
+        modifiedAt = item.modifiedAt.wholeSeconds.timeIntervalSince1970
         detailState = item.detailState.rawValue
         payload = String(decoding: data, as: UTF8.self)
-        updatedAt = item.updatedAt.timeIntervalSince1970
-        deletedAt = item.deletedAt?.timeIntervalSince1970
+        updatedAt = item.updatedAt.wholeSeconds.timeIntervalSince1970
+        deletedAt = item.deletedAt?.wholeSeconds.timeIntervalSince1970
         rev = item.rev
         dirty = item.dirty ? 1 : 0
     }

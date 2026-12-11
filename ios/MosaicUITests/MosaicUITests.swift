@@ -254,6 +254,35 @@ final class MosaicUITests: XCTestCase {
         )
     }
 
+    // MARK: Settings (IOS8a)
+
+    /// Settings carries the theme, the About screen with the required attribution
+    /// and the Data actions; the acknowledgement texts come from the app bundle.
+    func testSettingsShowsAboutAttributionAndDataActions() {
+        let app = XCUIApplication()
+        app.launchArguments = [AppArgument.uiTestDatabase]
+        app.launch()
+
+        let settingsTab = app.tabBars.buttons["Settings"]
+        XCTAssertTrue(settingsTab.waitForExistence(timeout: 20))
+        settingsTab.tap()
+
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["settings.export"].exists)
+        XCTAssertTrue(app.buttons["settings.import"].exists)
+
+        app.buttons["settings.about"].tap()
+        XCTAssertTrue(app.navigationBars["About Mosaic"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["about.igdb"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["about.openLibrary"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["about.privacy"].exists)
+
+        app.buttons["about.acknowledgements"].tap()
+        XCTAssertTrue(app.navigationBars["Acknowledgements"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["GRDB.swift"].exists)
+        XCTAssertTrue(app.staticTexts["Inter"].exists)
+    }
+
     // MARK: Helpers
 
     private enum AppArgument {

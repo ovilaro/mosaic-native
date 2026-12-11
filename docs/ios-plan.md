@@ -618,7 +618,8 @@ Sections, in this order:
      fewer than 30 days of inactivity remain. *(Screens ship with IOS10; IOS8b polishes the entry
      point and its copy.)*
 3. **About** — version, "Powered by IGDB" (required by IGDB's terms), Open Library attribution,
-   AGPL-3.0, third-party licences (GRDB, Inter), privacy policy link. *(IOS8a)*
+   AGPL-3.0, third-party licences (GRDB, Inter), privacy policy (a local statement until the hosted
+   page lands in IOS11). *(IOS8a)*
 4. **Data** — Export collection (JSON, data only, never the key), Import via `.fileImporter`.
    Import **replaces the live collection** with the file's live set; it is not additive
    (`data-contract.md` §6). *(IOS8a)*
@@ -856,7 +857,8 @@ tombstones included — through `fileExporter`. Import reads it through `.fileIm
 tombstoned, items present are overwritten, a live file row resurrects a local tombstone, and a
 file tombstone tombstones a live local row — the file is authoritative, but nothing is ever
 hard-deleted. Any invalid item, wrong `format` or unknown `schemaVersion` refuses the whole file
-with the database untouched (`data-contract.md` §6). The
+with the database untouched (`data-contract.md` §6). An export needs a live item and a file
+without one is refused on both sides: an empty or tombstone-only collection is not a backup. The
 confirmation names added / replaced / removed counts before the write; device settings (theme,
 filters, sort, recents) are never touched. Audit the existing `PrivacyInfo.xcprivacy`. The §8.2
 export vectors already exist in `shared/fixtures/export/` and `verify_contract.py` validates them;

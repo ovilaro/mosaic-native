@@ -14,7 +14,7 @@ struct RootView: View {
             bucket(.inProgress, symbol: "eye")
             bucket(.finished, symbol: "archivebox")
 
-            SettingsPlaceholderView()
+            SettingsView(transfer: app.repository)
                 .tag(AppTab.settings)
                 .tabItem { Label(Strings.settings, systemImage: "gearshape") }
         }
@@ -43,40 +43,4 @@ struct RootView: View {
 private enum AppTab: Hashable {
     case bucket(ItemStatus)
     case settings
-}
-
-/// A deliberately small Settings tab: enough to prove the settings store and the
-/// theme injection. IOS8 owns the About, sync, export and danger-zone sections.
-private struct SettingsPlaceholderView: View {
-    @Environment(SettingsStore.self) private var settings
-
-    var body: some View {
-        @Bindable var settings = settings
-
-        NavigationStack {
-            Form {
-                Section(Strings.appearance) {
-                    Picker(Strings.theme, selection: $settings.theme) {
-                        ForEach(ThemePreference.allCases, id: \.self) { preference in
-                            Text(Strings.themeName(preference)).tag(preference)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                }
-
-                Section(Strings.about) {
-                    LabeledContent(Strings.version, value: version)
-                    Text(Strings.syncOptional)
-                        .font(.mosaicSecondary)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .navigationTitle(Strings.settings)
-        }
-    }
-
-    private var version: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
-            ?? Strings.versionUnavailable
-    }
 }

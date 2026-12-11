@@ -9,13 +9,14 @@ collection is encrypted on the device before it is uploaded, and the server cann
 
 **Status:** the shared contract (**IOS0a**), the iOS scaffold (**IOS0b**), the iOS models and
 payload (**IOS1**), the local store (**IOS2**), the network layer (**IOS3**), the app shell
-(**IOS4**), the collection shelf (**IOS5**), search (**IOS6**) and detail (**IOS7**) are done. The
-app builds, the package's 88 tests pass, and the iOS app passes 43 unit tests and 9 UI tests on a
-physical iPhone. The M1 slice is **IOS0a–IOS7 + IOS8a** (Settings, About, export/import), and
-IOS8a is next — **IOS8** was split so the sync-dependent settings screens (IOS8b) wait for the
-sync client. A hands-on device pass logged eight UI issues (see [Field testing](#field-testing));
-those fixes follow IOS8a and close the slice before the TestFlight cut. **AND0** (Android) and
-**SER1** (sync service) have not started. The documents in [`docs/`](docs/) are the source of truth.
+(**IOS4**), the collection shelf (**IOS5**), search (**IOS6**), detail (**IOS7**) and
+Settings/About/export-import (**IOS8a**) are done. The app builds, the package's 109 tests pass,
+and the last device pass ran 54 app unit tests and 10 UI tests green (including the Settings/About
+screen). **IOS8** was split so the sync-dependent settings screens (IOS8b) wait for the
+sync client. The M1 slice is **IOS0a–IOS8a**. A hands-on device pass logged eight UI issues (see
+[Field testing](#field-testing)); those fixes are next and close the slice before the TestFlight
+cut. **AND0** (Android) and **SER1** (sync service) have not started. The documents in
+[`docs/`](docs/) are the source of truth.
 
 ---
 
@@ -164,7 +165,7 @@ working when those trees exist.
 
 | Track | Phases | Milestone |
 |---|---|---|
-| iOS | IOS0a–IOS11 | TestFlight build after IOS8a; App Store after IOS9 |
+| iOS | IOS0a–IOS11 | TestFlight after the M1 QA round; App Store after IOS9 |
 | Sync service | SER1–SER9 | two devices converging |
 | Android | AND0–AND9 | offline app, then sync |
 
