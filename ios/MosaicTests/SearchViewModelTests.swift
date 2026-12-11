@@ -341,7 +341,9 @@ final class SearchViewModelTests: XCTestCase {
 
     // MARK: Recents
 
-    func testSearchesAreRecordedAndCanBeCleared() async throws {
+    /// A debounced prefix is not a completed search: only submit, add or remove
+    /// may write to the recents (docs/ios-plan.md §7.3).
+    func testDebouncedPrefixesAreNotRecorded() async throws {
         let fixture = try makeSettings()
         defer { fixture.cleanup() }
 
@@ -353,17 +355,79 @@ final class SearchViewModelTests: XCTestCase {
             settings: fixture.store,
             repository: SearchStubRepository(),
             service: service,
+            debounce: .milliseconds(120)
+        )
+
+        model.query = "d"
+        model.query = "du"
+        model.query = "dun"
+        model.query = "dune"
+
+        let loaded = await waitUntil { model.results.count == 1 }
+        XCTAssertTrue(loaded)
+        XCTAssertTrue(model.recentSearches.isEmpty)
+        XCTAssertTrue(fixture.store.recentSearches.isEmpty)
+    }
+
+    func testSubmittingRecordsTheQueryAndRunsItImmediately() async throws {
+        let fixture = try makeSettings()
+        defer { fixture.cleanup() }
+
+        let result = try TestItems.searchResult(category: .game, apiId: "1", name: "Dune")
+        let service = SearchStubService { query, _, _ in
+            searchResponse(query: query, results: [result], game: .ok(count: 1))
+        }
+        let model = makeModel(
+            settings: fixture.store,
+            repository: SearchStubRepository(),
+            service: service,
+            debounce: .milliseconds(120)
+        )
+
+        model.query = "dune"
+        let loaded = await waitUntil { model.results.count == 1 }
+        XCTAssertTrue(loaded)
+        XCTAssertTrue(model.recentSearches.isEmpty)
+
+        model.commitSearch()
+
+        XCTAssertEqual(model.recentSearches, ["dune"])
+        let settled = await waitUntil { !model.isSearching }
+        XCTAssertTrue(settled)
+        let calls = await service.calls
+        XCTAssertEqual(calls.map(\.query), ["dune", "dune"])
+    }
+
+    func testAddingOrRemovingAResultRecordsTheQuery() async throws {
+        let fixture = try makeSettings()
+        defer { fixture.cleanup() }
+
+        let result = try TestItems.searchResult(category: .game, apiId: "1", name: "Dune")
+        let service = SearchStubService { query, _, _ in
+            searchResponse(query: query, results: [result], game: .ok(count: 1))
+        }
+        let repository = SearchStubRepository()
+        let model = makeModel(
+            settings: fixture.store,
+            repository: repository,
+            service: service,
             debounce: .milliseconds(1)
         )
 
         model.query = "dune"
         let loaded = await waitUntil { model.results.count == 1 }
         XCTAssertTrue(loaded)
+        XCTAssertTrue(model.recentSearches.isEmpty)
+
+        await model.add(result)
         XCTAssertEqual(model.recentSearches, ["dune"])
 
         model.clearRecentSearches()
         XCTAssertTrue(model.recentSearches.isEmpty)
-        XCTAssertTrue(fixture.store.recentSearches.isEmpty)
+
+        await model.remove(result)
+        XCTAssertEqual(model.recentSearches, ["dune"])
+        XCTAssertTrue(fixture.store.recentSearches == ["dune"])
     }
 
     // MARK: Helpers

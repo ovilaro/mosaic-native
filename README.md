@@ -11,11 +11,11 @@ collection is encrypted on the device before it is uploaded, and the server cann
 payload (**IOS1**), the local store (**IOS2**), the network layer (**IOS3**), the app shell
 (**IOS4**), the collection shelf (**IOS5**), search (**IOS6**), detail (**IOS7**) and
 Settings/About/export-import (**IOS8a**) are done. The app builds, the package's 109 tests pass,
-and the last device pass ran 53 app unit tests and 10 UI tests green. **IOS8** was split so the
+and the last device pass ran 55 app unit tests and 10 UI tests green. **IOS8** was split so the
 sync-dependent settings screens (IOS8b) wait for the sync client. The M1 slice is
 **IOS0a–IOS8a**. A hands-on device pass logged eight UI issues (see
-[Field testing](#field-testing)); batch A of those fixes (About credit, filter state, delete alert,
-Refresh Date removal) is in, the rest follow, and they close the slice before the TestFlight cut.
+[Field testing](#field-testing)); batches A and B of those fixes are in, the rest follow, and they
+close the slice before the TestFlight cut.
 **AND0** (Android) and **SER1** (sync service) have not started. The documents in
 [`docs/`](docs/) are the source of truth.
 

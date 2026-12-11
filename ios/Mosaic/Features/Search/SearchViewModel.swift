@@ -193,6 +193,22 @@ final class SearchViewModel {
         settings.clearRecentSearches()
     }
 
+    /// Submitting is a completed search, so the term joins the recents and runs
+    /// now instead of waiting for the debounce (docs/ios-plan.md §7.3, §9.5).
+    func commitSearch() {
+        guard !trimmedQuery.isEmpty else { return }
+        recordCurrentSearch()
+        beginSearch(reset: true, debounce: false)
+    }
+
+    /// Only an explicit commit records a term: submit, add or remove. A prefix
+    /// typed on the way there never joins the recents.
+    private func recordCurrentSearch() {
+        let term = trimmedQuery
+        guard !term.isEmpty else { return }
+        settings.recordSearch(term)
+    }
+
     func dismissActionFailure() {
         actionFailure = nil
     }
@@ -260,8 +276,6 @@ final class SearchViewModel {
         append: Bool,
         generation: Int
     ) async {
-        if !append { settings.recordSearch(term) }
-
         let response: SearchResponse
         do {
             response = try await service.search(
@@ -335,6 +349,7 @@ final class SearchViewModel {
             _ = try await repository.add(result.payload, status: targetStatus)
             added.insert(ApiRef(category: result.category, apiId: result.apiId))
             addedRevision += 1
+            recordCurrentSearch()
         } catch {
             let failure = error as NSError
             let domain = failure.domain
@@ -351,6 +366,7 @@ final class SearchViewModel {
             try await repository.delete(id: result.id)
             added.remove(ApiRef(category: result.category, apiId: result.apiId))
             removedRevision += 1
+            recordCurrentSearch()
         } catch {
             let failure = error as NSError
             let domain = failure.domain

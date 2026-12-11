@@ -43,12 +43,21 @@ struct SearchView: View {
                 }
             }
             .searchSuggestions {
-                ForEach(viewModel.recentSearches, id: \.self) { term in
-                    Text(term).searchCompletion(term)
+                // Recents are a starting point, not a typing assistant: while a
+                // query is present the results own the screen. This also keeps a
+                // newly recorded term from re-presenting the suggestion overlay
+                // over the results the moment the field is submitted.
+                if viewModel.trimmedQuery.isEmpty {
+                    ForEach(viewModel.recentSearches, id: \.self) { term in
+                        Text(term).searchCompletion(term)
+                    }
                 }
             }
             .searchFocused($fieldFocused)
-            .onSubmit(of: .search) { fieldFocused = false }
+            .onSubmit(of: .search) {
+                viewModel.commitSearch()
+                fieldFocused = false
+            }
             .task { fieldFocused = true }
             .confirmationDialog(
                 Strings.removeTitle,

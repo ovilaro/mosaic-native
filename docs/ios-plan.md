@@ -486,7 +486,8 @@ The canonical rules — cover URL precedence, `shortDesc`, `summary`, and the or
   deleted_at IS NULL` intersected in memory), never one query per row.
 - Pagination: 50 per page per source, `Load more` on scroll to the last row; dedupe by
   `(category, apiId)`.
-- Recent searches: last 8, persisted, shown as a list with clear-all.
+- Recent searches: last 8, persisted, shown as a list with clear-all. A term is recorded only
+  when the search is submitted or a result is added or removed, never from a debounced prefix.
 
 ---
 
@@ -556,7 +557,8 @@ Use the system glass APIs (iOS 26) rather than re-implementing blur:
 
 `TabView` with `Not Started` (`tray.full`), `In Progress` (`eye`), `Finished` (`archivebox`),
 `Settings` (`gearshape`). Each status tab owns its own `NavigationStack`. Labels always visible
-(no toggle, no custom bar). The glass tab bar floats over content.
+(no toggle, no custom bar). The glass tab bar floats over content, and it is hidden while a
+detail is pushed: the shelf behind must not keep highlighting a status the item has left (§9.6).
 
 ### 9.4 Collection tab
 
@@ -579,7 +581,8 @@ Use the system glass APIs (iOS 26) rather than re-implementing blur:
 ### 9.5 Search
 
 - Pushed screen; `.searchable` with a glass field in the nav bar, `.searchScopes`
-  (All / Games / Books), `.searchSuggestions` = recent searches.
+  (All / Games / Books), `.searchSuggestions` = recent searches while the field is empty. Once a
+  query is typed the results own the screen; a prefix never re-presents a suggestion over them.
 - Rows are solid `List` rows: 60×60 thumb, title (2 lines), category symbol + `shortDesc`,
   trailing add (`plus.circle.fill`) or delete (`trash.circle.fill`) button.
 - States: recents/hint, loading, results, per-source error banner with Retry, empty

@@ -34,6 +34,7 @@ struct DetailView: View {
             .navigationTitle(model.item?.display.name ?? Strings.itemDetailTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { shareButton }
+            .toolbar(.hidden, for: .tabBar)
             .task { await model.load() }
             .alert(
                 actionFailureTitle,

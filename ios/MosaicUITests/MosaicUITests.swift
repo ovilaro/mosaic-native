@@ -224,6 +224,10 @@ final class MosaicUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Celeste"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["detail.share"].exists)
         XCTAssertTrue(app.buttons["detail.delete"].exists)
+        XCTAssertTrue(
+            waitUntilGone(app.tabBars.firstMatch),
+            "The tab bar must hide while a detail is pushed"
+        )
 
         let status = app.segmentedControls["detail.status"]
         XCTAssertTrue(status.waitForExistence(timeout: 5))
@@ -232,6 +236,10 @@ final class MosaicUITests: XCTestCase {
         let back = app.buttons["BackButton"]
         XCTAssertTrue(back.waitForExistence(timeout: 5))
         back.tap()
+        XCTAssertTrue(
+            app.tabBars.firstMatch.waitForExistence(timeout: 5),
+            "The tab bar must return with the shelf"
+        )
         XCTAssertTrue(
             waitUntilGone(card("uitest-game-2", in: app)),
             "A finished item stayed on the Not Started shelf"
