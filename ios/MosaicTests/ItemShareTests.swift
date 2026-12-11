@@ -37,17 +37,13 @@ final class ItemShareTests: XCTestCase {
         )
     }
 
-    func testWriteTextCreatesAReadableFile() throws {
+    func testTheTextRepresentationIsInlineUTF8Data() throws {
         let item = try DetailTestItems.game(name: "Celeste")
-        let share = ItemShare(item: item, imageData: Data())
 
-        let url = try share.writeText()
+        let data = ItemShare.textData(for: item)
 
-        XCTAssertEqual(url.lastPathComponent, "Mosaic-Celeste.txt")
-        XCTAssertEqual(
-            try String(contentsOf: url, encoding: .utf8),
-            ItemShare.text(for: item)
-        )
+        XCTAssertEqual(String(decoding: data, as: UTF8.self), ItemShare.text(for: item))
+        XCTAssertFalse(data.isEmpty)
     }
 
     func testFileNamesAreSafeAndStable() throws {

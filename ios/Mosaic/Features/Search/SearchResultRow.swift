@@ -10,7 +10,7 @@ struct SearchResultRow: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
-            thumbnail
+            CoverImage(url: result.display.thumbURL, style: .thumbnail)
                 .frame(width: 60, height: 60)
                 .clipShape(.rect(cornerRadius: 8))
                 .accessibilityHidden(true)
@@ -42,21 +42,5 @@ struct SearchResultRow: View {
             .accessibilityIdentifier("search.toggle.\(result.apiId)")
         }
         .padding(.vertical, 4)
-    }
-
-    @ViewBuilder
-    private var thumbnail: some View {
-        AsyncImage(url: result.display.thumbURL) { phase in
-            switch phase {
-            case .success(let image):
-                image
-                    .resizable()
-                    .scaledToFill()
-            default:
-                Image("ThumbPlaceholder")
-                    .resizable()
-                    .scaledToFill()
-            }
-        }
     }
 }

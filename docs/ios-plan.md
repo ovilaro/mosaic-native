@@ -444,7 +444,7 @@ ItemRepository (local SQLite, only writer)
 | `Features/Search/*` | search screen, `SearchViewModel`, rows |
 | `Features/Detail/*` | detail screen, `DetailViewModel`, share transferable |
 | `Features/Settings/*` | theme picker, About/attribution, export/import |
-| `DesignSystem/*` | `Theme`, `Color+Palette`, `Typography`, `MasonryLayout`, `CoverImage`, `CategoryRibbon`, `Toast` |
+| `DesignSystem/*` | `Theme`, `Color+Palette`, `Typography`, `MasonryLayout`, `CoverImage`, `CoverImageLoader`, `CategoryRibbon` |
 | `Resources/*` | assets, fonts, privacy manifest |
 
 ---
@@ -548,6 +548,8 @@ Use the system glass APIs (iOS 26) rather than re-implementing blur:
   `darkGrey`, `mediumGrey`, `lightGrey`, `veryLightGrey`, `darkWhite`, `scaffold`
   (`#FFFFFF`/`#121212`), accent `#3B82F6`. Chrome colours from Flutter (`darkWhite` app bars,
   coloured nav bars) are **dropped** — that is the system's job now.
+- Surfaces: `scaffold` for a screen, `card` (`#F2F2F7`/`#1C1C1E`) for the shelf card and the
+  detail cover card. The greys above are a text ramp and are never used as a background.
 - Type: Inter bundled (OFL); `.font(.custom("Inter", size:relativeTo:))`. Scale: h1 32/700,
   h2 24/600, h3 18/500, body 16/400, secondary 14/400, tertiary 12/400.
 - Covers: radius 12; category ribbon = accent background, 4 pt padding, bottom-left radius 8,
@@ -564,13 +566,16 @@ detail is pushed: the shelf behind must not keep highlighting a status the item 
 
 - Large navigation title naming the status; glass toolbar with the sort `Menu` leading (four
   options, current one checked, ported SVG icons) and filter + `+` trailing.
-- Filter opens a `.sheet` with `.presentationDetents([.medium])` and two selectable category
-  cards; while a filter is active the toolbar button switches to the filled glyph and the accent.
+- Filter opens a `.sheet` with `.presentationDetents([.medium])`: an inset-grouped `List` with
+  one row per category and a trailing checkmark. While a filter is active the toolbar button
+  switches to the filled glyph and the accent.
 - Body: `MasonryLayout`, `columns = max(2, Int(ceil(width / 300)))` (Flutter's 300 pt rule → two
   columns on iPhone, three in landscape).
 - Card: **solid**, opaque cover with real aspect ratio (2:3 placeholder while loading), ribbon
   top-right, 12 pt name overlay on a `#21252999` scrim (not glass), rounded 12, accent 3 pt
-  border when selected.
+  border when selected. Covers decode once into `CoverImageLoader`'s `NSCache`, keyed by URL and
+  a 600 / 1200 / 180 px budget (card, detail, thumb); concurrent views share one decode and a
+  failed load is not cached, so airplane mode shows the placeholder and a retry can still succeed.
 - Empty bucket: `ContentUnavailableView("Nothing here yet", systemImage: "square.stack.3d.up")`
   with an Add button. Filtered-to-zero: different copy plus "Clear filters".
 - Bottom content inset clears the floating tab bar (measure, don't hardcode 88 pt).
@@ -600,10 +605,11 @@ detail is pushed: the shelf behind must not keep highlighting a status the item 
   (`data-contract` §1.1) preserved.
 - Delete: `.alert` with a destructive role and a Cancel; pop on success.
 - Share: the screen prefetches the cover (10 s timeout, downsampled to a 1200 px JPEG) so the
-  share sheet's export never touches the network; `ShareLink` then offers a `.txt` plus `.jpg`
-  when the prefetch succeeded and text only otherwise. The `.txt` carries name, `shortDesc`,
-  summary, and the Open Library page for a book (the stored IGDB object has no page URL, so a
-  game's text omits it). Never `nil`, never a crash.
+  share sheet's export never touches the network; `ShareLink` offers the text as **inline plain
+  text** plus the `.jpg` when the prefetch succeeded, and text alone otherwise. WhatsApp and
+  Messages receive a message body, not an attachment: a `.txt` arrived as an empty message. The
+  text carries name, `shortDesc`, summary, and the Open Library page for a book (the stored IGDB
+  object has no page URL, so a game's text omits it). Never `nil`, never a crash.
 
 ### 9.7 Settings and the sync screens
 

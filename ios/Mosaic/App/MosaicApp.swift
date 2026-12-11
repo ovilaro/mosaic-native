@@ -26,6 +26,7 @@ struct MosaicApp: App {
                     RootView()
                         .environment(environment)
                         .environment(environment.settings)
+                        .environment(\.coverImageLoader, environment.covers)
                 case .failed(let message):
                     BootstrapFailureView(message: message, retry: retry)
                 }

@@ -25,25 +25,22 @@ file with the database untouched. The confirmation and result name added / repla
 a second import of the same file is a no-op. Device settings are never touched. `MosaicCore`
 carries `CollectionFile` and `CollectionTransferring`; the importer executes the shared
 `export/` vectors. The fast lane is green with **109 tests**; `xcodebuild build` is green, and the
-last device pass ran **55 app unit tests and 10 UI tests** green, the About screen included. **IOS8 is split**: IOS8a (Settings, About, export/import) closes M1; IOS8b (danger zone,
+last device pass ran **59 app unit tests and 10 UI tests** green, the About screen included. **IOS8 is split**: IOS8a (Settings, About, export/import) closes M1; IOS8b (danger zone,
 sync settings polish, accessibility) comes after IOS10 in M3. The M1 slice is **IOS0a–IOS8a**; no
 Android or server application code.
 
 A hands-on device pass on 2026-12-11 found **eight UI/UX issues** in the IOS0a–IOS7 slice — image
 caching, filter state and colours, the tab bar on detail, search recents, Refresh Date, the delete
 confirmation and an empty share. They are logged in [`docs/qa/`](qa/) with the options considered
-and a decision each. IOS8a has shipped first; those fixes close the slice, and new findings join
-the same round.
+and a decision each, and all eight are fixed and green on the phone.
 
 ## Next action
 
-**M1 QA round 1 fixes** on iOS ([`docs/qa/`](qa/) and [`ios-plan.md`](ios-plan.md) §11): image
-cache and card-sized covers, the filter active state and surface token, hiding the tab bar on
-detail, recording search recents on submit/action, removing Refresh Date, an alert
-for delete, and a plain-text share fallback. Then the **M1 TestFlight cut**. Batches A and B of the
-QA round are green on the phone (55 unit, 10 UI); batch C remains. **AND1** waits for AND0;
-**SER1**
-needs Node 22 and pnpm on the dev host.
+**M1 TestFlight cut.** The code is ready: a visual pass on the phone (share a game and a book to
+WhatsApp, Messages and Notes; the filter sheet in both themes; a shelf in airplane mode after a
+relaunch), then the external TestFlight prerequisites — test information, a hosted privacy-policy
+URL, App Privacy answers — and the first external build through Beta App Review. **AND1** waits
+for AND0; **SER1** needs Node 22 and pnpm on the dev host.
 
 ## Tracks
 

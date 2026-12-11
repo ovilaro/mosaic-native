@@ -23,7 +23,7 @@ struct CollectionCard: View {
                 .padding(.horizontal, 6)
                 .background(Color.mosaicCoverScrim)
         }
-        .background(Color.veryLightGrey)
+        .background(Color.mosaicCard)
         .clipShape(.rect(cornerRadius: Color.mosaicCornerRadius))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityDescription)

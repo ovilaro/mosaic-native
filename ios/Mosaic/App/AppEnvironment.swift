@@ -19,6 +19,7 @@ final class AppEnvironment {
     let search: any SearchProviding
     let details: any BookDetailFetching
     let images: ImageLoader
+    let covers: CoverImageLoader
 
     init(
         databaseURL: URL,
@@ -45,7 +46,9 @@ final class AppEnvironment {
         self.settings = SettingsStore(defaults: defaults)
         self.igdb = igdb
         self.openLibrary = openLibrary
-        self.images = ImageLoader()
+        let images = ImageLoader()
+        self.images = images
+        self.covers = CoverImageLoader(images: images)
         self.search = searchProvider ?? SearchService(games: igdb, books: openLibrary)
         self.details = OpenLibraryDetailService(client: openLibrary)
     }
@@ -103,10 +106,10 @@ final class AppEnvironment {
 
     // MARK: Cover cache
 
-    /// `AsyncImage` (URLSession.shared) and `ImageLoader` must agree on one cache,
-    /// or every cover is downloaded twice per screen: once for the card and again
-    /// for the share prefetch. Sized once per process; tests may build several
-    /// environments, so the flag keeps it idempotent.
+    /// The cover loader and the share prefetch share one `ImageLoader` session and
+    /// therefore one `URLCache`: a cover fetched once is never downloaded again per
+    /// screen. Sized once per process; tests may build several environments, so the
+    /// flag keeps it idempotent.
     private static var coverCacheConfigured = false
 
     private static func configureCoverCache() {

@@ -10,16 +10,14 @@ struct CollectionFilterSheet: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: 12) {
+            List {
+                Section {
                     ForEach(ItemCategory.allCases, id: \.self) { category in
-                        categoryCard(category)
+                        row(category)
                     }
                 }
-                .padding(16)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .background(Color.mosaicScaffold)
+            .listStyle(.insetGrouped)
             .navigationTitle(Strings.filterCategories)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -33,48 +31,28 @@ struct CollectionFilterSheet: View {
         .presentationDragIndicator(.visible)
     }
 
-    /// A solid, selectable card per category; the checkmark carries the state and
-    /// the accent border repeats it, so colour is not the only signal.
-    private func categoryCard(_ category: ItemCategory) -> some View {
+    /// A native list row: the checkmark carries the state and the accent repeats
+    /// it, so colour is not the only signal (docs/ios-plan.md §9.1).
+    private func row(_ category: ItemCategory) -> some View {
         let enabled = settings.filterEnabled(category, in: .list)
 
         return Button {
             settings.toggleFilter(category, in: .list)
         } label: {
-            cardLabel(category, enabled: enabled)
+            HStack(spacing: 12) {
+                Label(Strings.categoryName(category), systemImage: category.symbolName)
+                    .foregroundStyle(.primary)
+                Spacer(minLength: 0)
+                Image(systemName: enabled ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(enabled ? Color.mosaicAccent : Color.secondary)
+            }
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("filter.\(category.rawValue)")
         .accessibilityLabel(Strings.categoryName(category))
         .accessibilityValue(enabled ? Strings.selected : Strings.notSelected)
         .accessibilityAddTraits(enabled ? .isSelected : [])
-    }
-
-    private func cardLabel(_ category: ItemCategory, enabled: Bool) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: category.symbolName)
-                .font(.title3)
-                .foregroundStyle(Color.primary)
-            Text(Strings.categoryName(category))
-                .font(.mosaicH3)
-                .foregroundStyle(Color.primary)
-            Spacer(minLength: 0)
-            stateIcon(enabled: enabled)
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.veryLightGrey)
-        .clipShape(.rect(cornerRadius: Color.mosaicCornerRadius))
-        .overlay {
-            RoundedRectangle(cornerRadius: Color.mosaicCornerRadius)
-                .strokeBorder(enabled ? Color.mosaicAccent : Color.clear, lineWidth: 2)
-        }
-        .contentShape(Rectangle())
-    }
-
-    private func stateIcon(enabled: Bool) -> some View {
-        Image(systemName: enabled ? "checkmark.circle.fill" : "circle")
-            .foregroundStyle(enabled ? Color.mosaicAccent : Color.secondary)
     }
 }
 

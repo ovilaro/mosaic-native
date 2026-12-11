@@ -133,10 +133,10 @@ struct DetailView: View {
 
     private func cover(_ item: Item) -> some View {
         ZStack(alignment: .topTrailing) {
-            CoverImage(url: item.display.coverURL)
+            CoverImage(url: item.display.coverURL, style: .detail)
             CategoryRibbon(category: item.category)
         }
-        .background(Color.veryLightGrey)
+        .background(Color.mosaicCard)
         .clipShape(.rect(cornerRadius: Color.mosaicCornerRadius))
         .frame(maxWidth: 260)
     }

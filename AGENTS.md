@@ -20,13 +20,14 @@ Phase IDs: `IOS*` iOS client, `AND*` Android client, `SER*` sync service, `M*` p
 Current state: **IOS0a–IOS8a are done** — contract artefacts, iOS scaffold, models/payload, the
 GRDB store, the network layer, the app shell, the collection feature (masonry shelf, sort, filters,
 empty states), search (debounce, cancellation, scopes, paging, add/remove), detail
-(pending/failed/retry/complete states, status changes, Refresh Date, share, delete) and Settings /
+(pending/failed/retry/complete states, status changes, share, delete) and Settings /
 About / export-import (the §6 file through `fileExporter`, strict all-or-nothing replace-on-import,
-acknowledgement and privacy screens) — and the next task is the **M1 QA round 1 fixes** recorded in
-[`docs/qa/`](docs/qa/), then the TestFlight cut. **IOS8 is split**: IOS8a closes M1; IOS8b (danger
-zone, sync settings polish, accessibility) comes after IOS10. The Android app and the sync service
-have not started. [`docs/STATUS.md`](docs/STATUS.md) is the authority for the current phase and next
-action; keep this summary in step with it. Do not assume a file exists because a plan names it.
+acknowledgement and privacy screens) — and the **M1 QA round 1** fixes in [`docs/qa/`](docs/qa/)
+are in, so the next task is the **M1 TestFlight cut** after a visual pass. **IOS8 is split**: IOS8a
+closes M1; IOS8b (danger zone, sync settings polish, accessibility) comes after IOS10. The Android
+app and the sync service have not started. [`docs/STATUS.md`](docs/STATUS.md) is the authority for
+the current phase and next action; keep this summary in step with it. Do not assume a file exists
+because a plan names it.
 
 iOS work requires macOS; `android/` and `server/` are cross-platform. The repository is
 LF-normalised (`.gitattributes`) because it is edited from both macOS and Windows.

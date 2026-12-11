@@ -4,9 +4,10 @@ import ImageIO
 import MosaicCore
 import UniformTypeIdentifiers
 
-/// The share attachments shared by both variants: a `.txt` summary and, when the
-/// cover was prefetched, a downsampled `.jpg`. Both are real files so the share
-/// sheet can offer them together (docs/ios-plan.md §9.6).
+/// The share attachments: the text as inline UTF-8 (a message body WhatsApp and
+/// Messages accept) and, when the cover was prefetched, a downsampled `.jpg`
+/// (docs/ios-plan.md §9.6). The text is never a file: a `.txt` attachment arrives
+/// as an empty message on WhatsApp.
 enum ShareFiles {
     /// Name, short description, summary and (for books) the Open Library page.
     /// Empty fragments are omitted, never interpolated as `nil` or `"null"`.
@@ -25,6 +26,11 @@ enum ShareFiles {
         return parts.joined(separator: "\n")
     }
 
+    /// The inline representation: plain text, UTF-8, no staging file.
+    static func textData(for item: Item) -> Data {
+        Data(text(for: item).utf8)
+    }
+
     /// A stable, filesystem-safe base name for both attachments.
     static func fileBaseName(for item: Item) -> String {
         let forbidden = CharacterSet(charactersIn: "/\\:?%*|\"<>\n\r\t")
@@ -39,13 +45,6 @@ enum ShareFiles {
         cleaned = cleaned.trimmingCharacters(in: CharacterSet(charactersIn: "-."))
         let name = cleaned.isEmpty ? "Item" : String(cleaned.prefix(60))
         return "Mosaic-\(name)"
-    }
-
-    static func writeText(for item: Item) throws -> URL {
-        let url = try stagingDirectory()
-            .appending(path: fileBaseName(for: item) + ".txt")
-        try text(for: item).write(to: url, atomically: true, encoding: .utf8)
-        return url
     }
 
     static func writeImage(_ jpeg: Data, for item: Item) throws -> URL {
@@ -113,8 +112,8 @@ struct ItemTextShare: Transferable, Sendable {
     let item: Item
 
     static var transferRepresentation: some TransferRepresentation {
-        FileRepresentation(exportedContentType: .plainText) { share in
-            SentTransferredFile(try ShareFiles.writeText(for: share.item))
+        DataRepresentation(exportedContentType: .plainText) { share in
+            ShareFiles.textData(for: share.item)
         }
     }
 }
@@ -132,8 +131,8 @@ struct ItemShare: Transferable, Sendable {
     static let jpegQuality = 0.9
 
     static var transferRepresentation: some TransferRepresentation {
-        FileRepresentation(exportedContentType: .plainText) { share in
-            SentTransferredFile(try ShareFiles.writeText(for: share.item))
+        DataRepresentation(exportedContentType: .plainText) { share in
+            ShareFiles.textData(for: share.item)
         }
         FileRepresentation(exportedContentType: .jpeg) { share in
             SentTransferredFile(try ShareFiles.writeImage(share.imageData, for: share.item))
@@ -188,7 +187,7 @@ struct ItemShare: Transferable, Sendable {
     // MARK: Test-facing forwards
 
     static func text(for item: Item) -> String { ShareFiles.text(for: item) }
+    static func textData(for item: Item) -> Data { ShareFiles.textData(for: item) }
     static func fileBaseName(for item: Item) -> String { ShareFiles.fileBaseName(for: item) }
-    func writeText() throws -> URL { try ShareFiles.writeText(for: item) }
     func writeImage() throws -> URL { try ShareFiles.writeImage(imageData, for: item) }
 }

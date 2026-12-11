@@ -27,6 +27,10 @@ extension Color {
     static let darkWhite = Color("DarkWhite")
     static let mosaicScaffold = Color("Scaffold")
 
+    /// The card surface: `#F2F2F7` / `#1C1C1E`. A real surface token, so the text
+    /// greys are never reused as a background (docs/ios-plan.md §9.2).
+    static let mosaicCard = Color("Card")
+
     /// The 12 pt radius used by covers and cards.
     static let mosaicCornerRadius: CGFloat = 12
 
