@@ -30,11 +30,9 @@ actor DetailStubRepository: ItemRepository {
     private(set) var detailUpdates: [DetailUpdate] = []
     private(set) var stateUpdates: [StateUpdate] = []
     private(set) var statusUpdates: [StatusUpdate] = []
-    private(set) var touches: [UUID] = []
     private(set) var deletes: [UUID] = []
     private var readError: DetailTestError?
     private var statusError: DetailTestError?
-    private var touchError: DetailTestError?
     private var deleteError: DetailTestError?
 
     init(items: [Item]) {
@@ -43,7 +41,6 @@ actor DetailStubRepository: ItemRepository {
 
     func setReadError(_ error: DetailTestError?) { readError = error }
     func setStatusError(_ error: DetailTestError?) { statusError = error }
-    func setTouchError(_ error: DetailTestError?) { touchError = error }
     func setDeleteError(_ error: DetailTestError?) { deleteError = error }
 
     func item(id: UUID) async throws -> Item? {
@@ -114,13 +111,11 @@ actor DetailStubRepository: ItemRepository {
     }
 
     func touch(id: UUID, now: Date) async throws {
-        if let touchError { throw touchError }
         guard var row = stored[id] else { throw StoreError.notFound(id) }
         row.modifiedAt = now
         row.updatedAt = now
         row.dirty = true
         stored[id] = row
-        touches.append(id)
     }
 
     func delete(id: UUID, now: Date) async throws {

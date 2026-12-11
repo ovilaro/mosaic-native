@@ -210,7 +210,6 @@ observeBucket(status, categories, order): Flow<List<Item>>
 suspend fun get(id: String): Item?
 suspend fun upsert(item: Item)
 suspend fun setStatus(id, status)
-suspend fun refreshDate(id)
 suspend fun delete(id)                 // soft delete
 suspend fun addedApiIds(category): Set<String>
 suspend fun export(): CollectionExport
@@ -397,8 +396,8 @@ card. Cache lives in `cacheDir` (regenerable, excluded from backup).
 
 - Inline top bar with share action.
 - `pending` → progress; `failed` → message + Retry; `complete` → content.
-- Cover (max 260 dp), `shortDesc`, `SingleChoiceSegmentedButtonRow` for status, "Refresh date" +
-  info dialog, summary, story sections, metadata table, destructive delete.
+- Cover (max 260 dp), `shortDesc`, `SingleChoiceSegmentedButtonRow` for status, summary, story
+  sections, metadata table, destructive delete.
 - Metadata table: two columns 1:2, hairline dividers, 8 dp padding, order preserved
   (`List<Pair<String, String>>`, never `Map`).
 - Share: `FileProvider` writes `Mosaic-<name>.jpg` (downsampled) + text; `Intent.ACTION_SEND`
@@ -547,7 +546,7 @@ seeded result; out-of-order responses cannot overwrite a newer query.
 
 ### AND7 — Detail (1 day)
 
-Detail screen, status control, refresh date, story/metadata sections, share, delete.
+Detail screen, status control, story/metadata sections, share, delete.
 
 **Accept:** pending/failed/retry/complete tests; share produces a readable URI (no
 `FileUriExposedException`); delete pops and removes the row.
@@ -620,7 +619,7 @@ Easy to get subtly wrong when the same product is implemented twice:
 | Per-tab filters | the Flutter README claims per-tab settings; the code does not. Follow the code | `README.md` vs `preferences.dart` |
 | Defaults | theme `device`, order `addedAsc`, all filters `true` | `preferences.dart` |
 | Status change | sets `modified_at = now` | `updateItemStatus` |
-| "Refresh date" | sets `modified_at = now`, status unchanged | `updateItemModifiedDate` |
+| "Refresh date" | **not ported**: every content write already stamps `modified_at`; a manual action adds nothing (`ios-plan.md` §9.8) | `updateItemModifiedDate` |
 | Adding from search | new item takes the tab's status; `created_at = modified_at = now` | `Search(targetStatus:)` |
 | Delete | confirmation dialog, then remove from the collection (soft delete) | `deleteItemApiId` |
 | Conflicts | dirty local vs newer remote → queued for a decision; automatic cases by server rev | `data-contract.md` §5.1 |

@@ -92,6 +92,10 @@ Grafana and k6 are AGPL-3.0 and stay separate from the shipped clients.
   and the server image carries its runtime notices in `/licenses` (SER9).
 - The **About** screens (iOS IOS8a, Android AND8) render the shipped acknowledgements from this
   file.
+- The app itself is AGPL-3.0. iOS builds distributed through TestFlight or the App Store are
+  conveyed under the section 7 additional permission in
+  [`LICENSE-EXCEPTION`](../LICENSE-EXCEPTION); it changes no component licence and keeps the source
+  obligation in place.
 - A new dependency is added here **before or with** the change that introduces it, never afterwards.
 - Prefer permissive licences (MIT, Apache-2.0, BSD, ISC, OFL). A copyleft or otherwise
   incompatible licence needs an explicit decision; it cannot slip in through a transitive

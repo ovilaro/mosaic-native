@@ -11,11 +11,12 @@ collection is encrypted on the device before it is uploaded, and the server cann
 payload (**IOS1**), the local store (**IOS2**), the network layer (**IOS3**), the app shell
 (**IOS4**), the collection shelf (**IOS5**), search (**IOS6**), detail (**IOS7**) and
 Settings/About/export-import (**IOS8a**) are done. The app builds, the package's 109 tests pass,
-and the last device pass ran 54 app unit tests and 10 UI tests green (including the Settings/About
-screen). **IOS8** was split so the sync-dependent settings screens (IOS8b) wait for the
-sync client. The M1 slice is **IOS0a–IOS8a**. A hands-on device pass logged eight UI issues (see
-[Field testing](#field-testing)); those fixes are next and close the slice before the TestFlight
-cut. **AND0** (Android) and **SER1** (sync service) have not started. The documents in
+and the last device pass ran 53 app unit tests and 10 UI tests green. **IOS8** was split so the
+sync-dependent settings screens (IOS8b) wait for the sync client. The M1 slice is
+**IOS0a–IOS8a**. A hands-on device pass logged eight UI issues (see
+[Field testing](#field-testing)); batch A of those fixes (About credit, filter state, delete alert,
+Refresh Date removal) is in, the rest follow, and they close the slice before the TestFlight cut.
+**AND0** (Android) and **SER1** (sync service) have not started. The documents in
 [`docs/`](docs/) are the source of truth.
 
 ---
@@ -110,7 +111,7 @@ mosaic-native/
 | [`docs/qa/`](docs/qa/) | hands-on QA rounds, one file per platform and pass: options, decision, what shipped |
 | [`docs/sync-service.md`](docs/sync-service.md) | sync protocol, crypto, threat model, accounts, quotas |
 | [`docs/server-plan.md`](docs/server-plan.md) | server implementation brief: tasks, CI, acceptance gates |
-| [`docs/publishing.md`](docs/publishing.md) | repo hygiene and the pre-public audit |
+| [`docs/publishing.md`](docs/publishing.md) | repo hygiene and the release audit |
 | [`docs/licenses.md`](docs/licenses.md) | third-party libraries, assets and infrastructure Mosaic includes, with licences |
 | [`docs/learning/`](docs/learning) | one note per finished phase: concepts covered and an exercise |
 | [`docs/machine-setup.example.md`](docs/machine-setup.example.md) | template for the gitignored per-machine tool notes |
@@ -171,9 +172,10 @@ working when those trees exist.
 
 ## Licence
 
-AGPL-3.0 — see [`LICENSE`](LICENSE). The app is a derivative work of the original Flutter
-project, so the same licence applies; the network-use clause is why the service source lives here
-too.
+AGPL-3.0 — see [`LICENSE`](LICENSE). Copyright © 2026 Oriol Vilaró. The app is a derivative work
+of the original Flutter project, so the same licence applies; the network-use clause is why the
+service source lives here too. iOS builds are conveyed through Apple's services under the
+additional permission in [`LICENSE-EXCEPTION`](LICENSE-EXCEPTION).
 
 Product data comes from [IGDB](https://www.igdb.com/) (*Powered by IGDB*) and
 [Open Library](https://openlibrary.org/). Their terms and attribution requirements apply.

@@ -244,8 +244,14 @@ final class MosaicUITests: XCTestCase {
 
         XCTAssertTrue(app.navigationBars["Celeste"].waitForExistence(timeout: 5))
         app.buttons["detail.delete"].tap()
-        let confirm = app.buttons["Delete"]
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        let alert = app.alerts["Delete this item?"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5), "Delete must ask for confirmation")
+        XCTAssertTrue(
+            alert.buttons["Cancel"].exists,
+            "A destructive confirmation must always offer Cancel"
+        )
+        let confirm = alert.buttons["Delete"]
+        XCTAssertTrue(confirm.exists)
         confirm.tap()
 
         XCTAssertTrue(
@@ -273,6 +279,8 @@ final class MosaicUITests: XCTestCase {
 
         app.buttons["settings.about"].tap()
         XCTAssertTrue(app.navigationBars["About Mosaic"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Made by Oriol Vilaró"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["about.source"].exists)
         XCTAssertTrue(app.descendants(matching: .any)["about.igdb"].exists)
         XCTAssertTrue(app.descendants(matching: .any)["about.openLibrary"].exists)
         XCTAssertTrue(app.descendants(matching: .any)["about.privacy"].exists)

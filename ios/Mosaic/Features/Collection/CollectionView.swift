@@ -196,7 +196,9 @@ struct CollectionView: View {
         Button {
             showingFilters = true
         } label: {
-            Image(systemName: "line.3.horizontal.decrease.circle")
+            Image(systemName: isFiltering
+                ? "line.3.horizontal.decrease.circle.fill"
+                : "line.3.horizontal.decrease.circle")
                 .foregroundStyle(isFiltering ? Color.mosaicAccent : Color.primary)
         }
         .accessibilityLabel(Strings.filterCategories)

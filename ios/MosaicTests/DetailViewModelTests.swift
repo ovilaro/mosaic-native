@@ -197,29 +197,6 @@ final class DetailViewModelTests: XCTestCase {
         XCTAssertNil(model.actionFailure)
     }
 
-    func testRefreshDateMovesTheDateAndAFailureRevertsIt() async throws {
-        let item = try DetailTestItems.game()
-        let repository = DetailStubRepository(items: [item])
-        let service = DetailStubService()
-        let model = makeModel(item: item, repository: repository, service: service)
-        await model.load()
-        let originalDate = try XCTUnwrap(model.item?.modifiedAt)
-
-        await model.refreshDate()
-
-        let touched = await repository.touches
-        XCTAssertEqual(touched, [item.id])
-        let refreshedDate = try XCTUnwrap(model.item?.modifiedAt)
-        XCTAssertGreaterThan(refreshedDate, originalDate)
-
-        let afterSuccess = refreshedDate
-        await repository.setTouchError(.store)
-        await model.refreshDate()
-
-        XCTAssertEqual(model.actionFailure, .refresh)
-        XCTAssertEqual(model.item?.modifiedAt, afterSuccess)
-    }
-
     func testDeleteRemovesTheRowAndSignalsDismissal() async throws {
         let item = try DetailTestItems.game()
         let repository = DetailStubRepository(items: [item])

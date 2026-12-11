@@ -12,6 +12,10 @@ struct AboutView: View {
                     Text(Strings.aboutBlurb)
                         .font(.mosaicSecondary)
                         .foregroundStyle(.secondary)
+                    Text(Strings.madeByAuthor)
+                        .font(.mosaicTertiary)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("about.author")
                 }
                 .padding(.vertical, 4)
 
@@ -35,6 +39,10 @@ struct AboutView: View {
                     Link(Strings.agpl, destination: url)
                         .accessibilityIdentifier("about.license")
                 }
+                if let url = Strings.repositoryURL {
+                    Link(Strings.sourceCode, destination: url)
+                        .accessibilityIdentifier("about.source")
+                }
                 NavigationLink(Strings.acknowledgements) {
                     AcknowledgementsView()
                 }
@@ -43,6 +51,8 @@ struct AboutView: View {
                     PrivacyView()
                 }
                 .accessibilityIdentifier("about.privacy")
+            } footer: {
+                Text(Strings.copyright)
             }
         }
         .navigationTitle(Strings.aboutMosaic)

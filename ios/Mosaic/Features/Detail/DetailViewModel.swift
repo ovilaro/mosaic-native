@@ -34,7 +34,6 @@ final class DetailViewModel {
 
     enum ActionFailure: Equatable {
         case status
-        case refresh
         case delete
     }
 
@@ -208,25 +207,6 @@ final class DetailViewModel {
             log(error, operation: "setStatus")
             item = previous
             actionFailure = .status
-        }
-    }
-
-    func refreshDate() async {
-        guard let previous = item, !didDelete else { return }
-
-        let now = Date()
-        var optimistic = previous
-        optimistic.modifiedAt = now
-        optimistic.updatedAt = now
-        optimistic.dirty = true
-        item = optimistic
-
-        do {
-            try await repository.touch(id: previous.id, now: now)
-        } catch {
-            log(error, operation: "touch")
-            item = previous
-            actionFailure = .refresh
         }
     }
 

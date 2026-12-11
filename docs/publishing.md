@@ -1,8 +1,8 @@
-# Publishing — repo hygiene and the pre-public audit
+# Publishing — repo hygiene and the release audit
 
-This repository is intended to be public (AGPL-3.0, and the licence requires source availability
-once the app is distributed). **Therefore everything is written as if it were already public.**
-No environment details, ever.
+This repository is public (AGPL-3.0, and the licence requires source availability once the app is
+distributed). **Everything is written as if it were indexed tomorrow.** No environment details,
+ever.
 
 ## 1. What must never enter the repo
 
@@ -18,9 +18,11 @@ No environment details, ever.
 
 The docs already follow this: they describe classes and roles, not machines.
 
-## 2. The audit, before the repository flips to public
+## 2. The audit
 
-Run from the repo root. Every command must return nothing (or only the expected placeholder).
+The repository is public from the first commit, so this is not a one-off gate: run it before a
+release and whenever a change could have leaked something. Run from the repo root. Every command
+must return nothing (or only the expected placeholder).
 
 ```bash
 # 1. Secrets in the working tree
@@ -49,36 +51,50 @@ trufflehog git file://. --only-verified
 Loopback addresses (`127.0.0.1`, `0.0.0.0`) and the Android emulator alias `10.0.2.2` are the
 expected hits in step 3 — anything else is a finding.
 
-If a secret was **ever committed**, deleting the file is not enough: rotate the credential first,
-then rewrite history (`git filter-repo`) before publishing. Rotation comes first because the old
-value is already compromised.
+Because the repository is public, a secret that was **ever** committed is already compromised:
+rotate the credential first, then rewrite history (`git filter-repo`) and force-push. Rotation
+comes first because the old value is already out.
 
-## 3. Repository settings, once it is public
+## 3. Repository settings
 
 - Enable **secret scanning + push protection** (GitHub → Settings → Code security).
 - Enable Dependabot/Renovate for npm/pnpm, Swift packages and Gradle.
 - Add `SECURITY.md` with a reporting address (a dedicated alias, not a personal inbox if you can
   avoid it) and a response expectation.
 - Require CI green on `main`; protect `main` from force-pushes.
-- Keep Pages (privacy/ToS/status) on the public repo **only** after the audit, or host them in a
-  separate small public repo.
-- Add a licence note to the README: AGPL-3.0, and what "network use" means for anyone running the
-  service.
+- Keep Pages (privacy/ToS/status) on the public repo, or host them in a separate small public repo.
+- Keep the README licence note current: AGPL-3.0, the copyright holder, what "network use" means
+  for anyone running the service, and the section 7 permission in `LICENSE-EXCEPTION`.
 
-## 4. Working privately until then
+## 4. Working in public
 
-Nothing in the plan requires publishing early. Recommended sequence:
+The repository is public from day 1, so there is no "flip it later" step to rely on.
 
-1. Develop in a **private** repo (current state: IOS0a/IOS0b committed, `.env` and
-   `ios/Local.xcconfig` untracked).
-2. At `v1.0.0`, run §2, then flip to public — the AGPL obligation at App Store distribution is
-   the deadline anyway.
-3. Keep the ops note private forever; it never merges into this repo, not even a summary.
+1. `.env` and `ios/Local.xcconfig` are gitignored and were never tracked; `.machine/` is
+   gitignored per machine; the ops note is private forever and never merges here, not even a
+   summary.
+2. History rewriting is damage control, not a workflow. Assume every push is permanent.
+3. Screenshots, fixtures and examples use synthetic data. A real collection export is user data.
 
-If you need to show the work before the flip, a private repo with invited reviewers is better
-than a redacted public one: redactions age badly and leak the shape of what was removed.
+## 5. External TestFlight
 
-## 5. Ongoing habits
+External testing is distribution, so the AGPL applies: the source is public and iOS builds are
+conveyed under the section 7 additional permission in `LICENSE-EXCEPTION` (ADR 0022).
+
+Before the first external build:
+
+- **Test Information** in App Store Connect: a short beta app description and a feedback address.
+- A **hosted privacy-policy URL**. The privacy statement in the app is a screen, not a URL; host
+  the same text on Pages or a small public repo.
+- **App Privacy** answers that match the privacy manifest and the in-app statement: no account, no
+  analytics, no tracking.
+- The first external build goes through **Beta App Review**. Builds expire after 90 days, so a cut
+  is a dated artefact, not a permanent link.
+
+The About screen and its licence and acknowledgement texts ship in every build; a release that
+hides them is a regression.
+
+## 6. Ongoing habits
 
 - `.env` mirrored only by `.env.example` with obvious placeholders.
 - New docs use roles and classes: "the dev host", "2 vCPU class", "the tunnel".

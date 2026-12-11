@@ -67,12 +67,6 @@ enum Strings {
     // Detail (IOS7)
     static let itemDetailTitle = "Item"
     static let status = "Status"
-    static let refreshDate = "Refresh Date"
-    static let refreshDateInfoLabel = "About Refresh Date"
-    static let refreshDateInfo = """
-        This updates the modification date to now, so the item moves to the top \
-        when you sort by date modified. The item's content does not change.
-        """
     static let loadingDetails = "Loading details…"
     static let detailLoadFailed = "Couldn't load the details."
     static let detailReadFailedTitle = "This item couldn't load"
@@ -90,8 +84,6 @@ enum Strings {
         "The item is still in your collection. Please try again."
     static let statusFailedTitle = "Couldn't change the status"
     static let statusFailedMessage = "The status was not changed. Please try again."
-    static let refreshFailedTitle = "Couldn't refresh the date"
-    static let refreshFailedMessage = "The date was not changed. Please try again."
     static let share = "Share"
 
     static func deleteMessage(_ name: String) -> String {
@@ -147,6 +139,9 @@ enum Strings {
 
     // Settings: About (IOS8a)
     static let aboutMosaic = "About Mosaic"
+    static let madeByAuthor = "Made by Oriol Vilaró"
+    static let sourceCode = "Source Code"
+    static let copyright = "© 2026 Oriol Vilaró · AGPL-3.0"
     static let aboutBlurb = """
         A quiet shelf for the games you play and the books you read. It works \
         offline, and your collection stays on this device.
@@ -162,6 +157,7 @@ enum Strings {
     static let igdbURL = URL(string: "https://www.igdb.com")
     static let openLibraryURL = URL(string: "https://openlibrary.org")
     static let agplURL = URL(string: "https://www.gnu.org/licenses/agpl-3.0.html")
+    static let repositoryURL = URL(string: "https://github.com/ovilaro/mosaic-native")
 
     // Settings: Data (IOS8a)
     static let data = "Data"

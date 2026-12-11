@@ -252,7 +252,7 @@ CREATE TABLE sync_conflict (
 Android mapping: `TEXT` → `String`, `REAL` → `Double`, `INTEGER` → `Long`/`Int` (Room uses
 `rev: Long` and `dirty: Int`; no booleans — they break parity), `payload` as `String` (never a
 `TypeConverter` object). Reads always filter `deleted_at IS NULL`. Every content write — add,
-status change, refresh date, delete, import, detail arrival — sets `updated_at = now()` **and**
+status change, delete, import, detail arrival — sets `updated_at = now()` **and**
 marks the row `dirty = 1`; pull-applied rows and merge outcomes set `dirty = 0`; a confirmed push
 stamps the pushed rows with the rev from the response and clears their `dirty`. `sync_conflict`
 is sync state and is never exported (§6).

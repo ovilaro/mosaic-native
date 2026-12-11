@@ -9,7 +9,6 @@ struct DetailView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var model: DetailViewModel
     @State private var showingDeleteConfirmation = false
-    @State private var showingRefreshInfo = false
 
     @MainActor
     init(
@@ -36,19 +35,6 @@ struct DetailView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { shareButton }
             .task { await model.load() }
-            .confirmationDialog(
-                Strings.deleteTitle,
-                isPresented: $showingDeleteConfirmation,
-                titleVisibility: .visible,
-                presenting: model.item
-            ) { _ in
-                Button(Strings.delete, role: .destructive) {
-                    Task { await model.delete() }
-                }
-                Button(Strings.cancel, role: .cancel) {}
-            } message: { item in
-                Text(Strings.deleteMessage(item.display.name))
-            }
             .alert(
                 actionFailureTitle,
                 isPresented: Binding(
@@ -122,7 +108,6 @@ struct DetailView: View {
                 }
 
                 statusPicker(item)
-                refreshDateRow
                 detailState
 
                 if let summary = item.display.summary,
@@ -172,34 +157,6 @@ struct DetailView: View {
         .pickerStyle(.segmented)
         .accessibilityLabel(Strings.status)
         .accessibilityIdentifier("detail.status")
-    }
-
-    private var refreshDateRow: some View {
-        HStack(spacing: 8) {
-            Button(Strings.refreshDate) {
-                Task { await model.refreshDate() }
-            }
-            .buttonStyle(.bordered)
-            .tint(.mosaicAccent)
-            .font(.mosaicSecondary)
-            .accessibilityIdentifier("detail.refreshDate")
-
-            Button {
-                showingRefreshInfo = true
-            } label: {
-                Image(systemName: "info.circle")
-            }
-            .buttonStyle(.borderless)
-            .accessibilityLabel(Strings.refreshDateInfoLabel)
-            .accessibilityIdentifier("detail.refreshInfo")
-            .popover(isPresented: $showingRefreshInfo) {
-                Text(Strings.refreshDateInfo)
-                    .font(.mosaicSecondary)
-                    .padding()
-                    .frame(maxWidth: 300)
-                    .presentationCompactAdaptation(.popover)
-            }
-        }
     }
 
     @ViewBuilder
@@ -279,6 +236,18 @@ struct DetailView: View {
         .tint(.red)
         .accessibilityIdentifier("detail.delete")
         .padding(.top, 8)
+        .alert(
+            Strings.deleteTitle,
+            isPresented: $showingDeleteConfirmation,
+            presenting: model.item
+        ) { _ in
+            Button(Strings.delete, role: .destructive) {
+                Task { await model.delete() }
+            }
+            Button(Strings.cancel, role: .cancel) {}
+        } message: { item in
+            Text(Strings.deleteMessage(item.display.name))
+        }
     }
 
     // MARK: Toolbar
@@ -324,7 +293,6 @@ struct DetailView: View {
     private var actionFailureTitle: String {
         switch model.actionFailure {
         case .status: Strings.statusFailedTitle
-        case .refresh: Strings.refreshFailedTitle
         case .delete: Strings.deleteFailedTitle
         case nil: ""
         }
@@ -333,7 +301,6 @@ struct DetailView: View {
     private var actionFailureMessage: String {
         switch model.actionFailure {
         case .status: Strings.statusFailedMessage
-        case .refresh: Strings.refreshFailedMessage
         case .delete: Strings.deleteFailedMessage
         case nil: ""
         }

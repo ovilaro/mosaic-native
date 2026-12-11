@@ -25,8 +25,7 @@ file with the database untouched. The confirmation and result name added / repla
 a second import of the same file is a no-op. Device settings are never touched. `MosaicCore`
 carries `CollectionFile` and `CollectionTransferring`; the importer executes the shared
 `export/` vectors. The fast lane is green with **109 tests**; `xcodebuild build` is green, and the
-last device pass ran **54 app unit tests and 10 UI tests** green, including the new Settings/About
-screen. **IOS8 is split**: IOS8a (Settings, About, export/import) closes M1; IOS8b (danger zone,
+last device pass ran **53 app unit tests and 10 UI tests** green, the About screen included. **IOS8 is split**: IOS8a (Settings, About, export/import) closes M1; IOS8b (danger zone,
 sync settings polish, accessibility) comes after IOS10 in M3. The M1 slice is **IOS0a–IOS8a**; no
 Android or server application code.
 
@@ -40,10 +39,10 @@ the same round.
 
 **M1 QA round 1 fixes** on iOS ([`docs/qa/`](qa/) and [`ios-plan.md`](ios-plan.md) §11): image
 cache and card-sized covers, the filter active state and surface token, hiding the tab bar on
-detail, recording search recents on submit/action, removing or reframing Refresh Date, an alert
-for delete, and a plain-text share fallback. Then the **M1 TestFlight cut**. The IOS8a device pass
-is green (54 unit, 10 UI), review fixes included; the next device pass follows the QA round 1
-fixes. **AND1** waits for AND0; **SER1**
+detail, recording search recents on submit/action, removing Refresh Date, an alert
+for delete, and a plain-text share fallback. Then the **M1 TestFlight cut**. Batch A of the QA
+round is green on the phone (53 unit, 10 UI); batches B and C remain. **AND1** waits for AND0;
+**SER1**
 needs Node 22 and pnpm on the dev host.
 
 ## Tracks

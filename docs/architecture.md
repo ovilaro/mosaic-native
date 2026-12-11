@@ -118,7 +118,7 @@ different data and secrets. Promoting a build is a restore drill, not a `git pul
 
 Hardware, provider, hostnames and network details are deliberately **not** recorded here: they
 live in a private ops note, and this repository stays publishable as-is. See
-[`publishing.md`](publishing.md) for the rules and the pre-public audit.
+[`publishing.md`](publishing.md) for the rules and the release audit.
 
 **Performance budget is calibrated on the weaker class** (2 vCPU): p95 < 150 ms for
 `PUT /v1/state` with 300 items, < 1% idle CPU, Postgres `shared_buffers` 512 MB. Publishing
@@ -225,6 +225,7 @@ the index below is canonical until then.
 | 0019 | Platform-native expression | same IA; iOS Liquid Glass, Android Material 3 Expressive |
 | 0020 | Private dev host, economical VPS for production | exercises the real deployment path without exposing a home network; dev and prod stay separate |
 | 0021 | Conflicts queue for the user; server `rev` governs everything automatic | a dirty row meeting a newer remote row is staged, not guessed; nothing is silently lost or overwritten |
+| 0022 | AGPL-3.0 stays; Apple distribution under a section 7 permission | external TestFlight is conveyance, the source is already public, and the permission removes the Apple-terms conflict without a relicence |
 
 ---
 

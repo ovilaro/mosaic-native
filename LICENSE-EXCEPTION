@@ -1,0 +1,22 @@
+Mosaic — additional permission under GNU AGPL version 3 section 7
+
+Copyright (C) 2026 Oriol Vilaró
+
+This program is free software: you can redistribute it and/or modify it under the
+terms of the GNU Affero General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later version.
+
+Additional permission under section 7 of that licence:
+
+As an additional permission, the copyright holder permits you to convey this
+program, and works based on it, through Apple's App Store and TestFlight, and
+permits recipients of a copy distributed that way to use, copy and redistribute
+that copy under Apple's terms for it. This removes the conflict between those
+terms and sections 4-10 of the licence for that distribution channel only.
+
+Nothing else changes. The source remains available under AGPL-3.0, section 13
+(network use) is unaffected, and every recipient still receives the program under
+AGPL-3.0 together with this permission.
+
+This permission is not a statement that Apple's terms comply with the AGPL; it is
+a permission granted by the copyright holder for that channel.

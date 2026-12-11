@@ -89,7 +89,7 @@ changes because the grid is one leaf view (`CollectionGridView`).
 - 4-tab app: Not Started, In Progress, Finished, Settings.
 - Masonry cover grid per status, category ribbon, name overlay, sort, category filters.
 - Search across IGDB (games) and Open Library (books), add/remove results into the current status.
-- Item detail: cover, short description, status change, "refresh date" action, summary,
+- Item detail: cover, short description, status change, summary,
   story/excerpt sections, metadata table, share, delete.
 - Settings (IOS8a): theme (White / Black / System), About/attribution, and export & import —
   import replaces the live collection from the file, never merges into it (`data-contract.md` §6).
@@ -133,7 +133,7 @@ mosaic-native/
 │   ├── android-plan.md              # sibling client brief (AND0–AND9)
 │   ├── sync-service.md              # sync API spec
 │   ├── server-plan.md                  # server implementation brief (SER1–SER9)
-│   ├── publishing.md                # repo hygiene, pre-public audit
+│   ├── publishing.md                # repo hygiene, release audit
 │   ├── adr/ · learning/ · screenshots/
 │   └── (runbooks live in server/deploy/runbooks/)
 ├── shared/                          # the cross-platform contract — do not fork per platform
@@ -563,7 +563,7 @@ Use the system glass APIs (iOS 26) rather than re-implementing blur:
 - Large navigation title naming the status; glass toolbar with the sort `Menu` leading (four
   options, current one checked, ported SVG icons) and filter + `+` trailing.
 - Filter opens a `.sheet` with `.presentationDetents([.medium])` and two selectable category
-  cards; the toolbar button tints accent while a filter is active.
+  cards; while a filter is active the toolbar button switches to the filled glyph and the accent.
 - Body: `MasonryLayout`, `columns = max(2, Int(ceil(width / 300)))` (Flutter's 300 pt rule → two
   columns on iPhone, three in landscape).
 - Card: **solid**, opaque cover with real aspect ratio (2:3 placeholder while loading), ribbon
@@ -592,10 +592,10 @@ Use the system glass APIs (iOS 26) rather than re-implementing blur:
 - States: `pending` → `ProgressView("Loading details…")`; `failed` → message + Retry (status,
   share and delete remain usable); `complete` → content.
 - Content: cover (max 260 pt, solid card, ribbon), `shortDesc`, glass segmented status picker,
-  `Refresh date` + info popover, summary, story sections, metadata table, destructive delete.
+  summary, story sections, metadata table, destructive delete.
 - Metadata table: two columns (1:2), hairline separators, 8 pt padding, insertion order from
   (`data-contract` §1.1) preserved.
-- Delete: `.confirmationDialog` with a destructive role; pop on success.
+- Delete: `.alert` with a destructive role and a Cancel; pop on success.
 - Share: the screen prefetches the cover (10 s timeout, downsampled to a 1200 px JPEG) so the
   share sheet's export never touches the network; `ShareLink` then offers a `.txt` plus `.jpg`
   when the prefetch succeeded and text only otherwise. The `.txt` carries name, `shortDesc`,
@@ -645,7 +645,7 @@ Dedicated screens (not a toggle):
 2. Sort is a `Menu` with a checkmark instead of a cycling button + snackbar.
 3. `.searchScopes` (All / Games / Books) instead of a two-toggle filter sheet in search.
 4. No duplicated big title under the detail cover (the navigation title carries it).
-5. "Only update" is relabelled **"Refresh date"** with a footer explanation.
+5. No "Only update" / "Refresh date" action: every content write already stamps `modified_at`.
 6. The navigation-label toggle is removed (iOS tab bars always label).
 7. Real empty states instead of an empty grid.
 8. Liquid Glass chrome instead of the Flutter palette's coloured bars.
