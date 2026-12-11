@@ -21,7 +21,7 @@ says why.
 
 | Round | Platform | Date | Milestone | Base commit | Issues | Status |
 |---|---|---|---|---|---|---|
-| [iOS round 1](ios-2026-12-11-m1-round-1.md) | iOS | 2026-12-11 | M1 (IOS0a–IOS7) | `da470c0` | 8 | 8 proposed |
+| [iOS round 1](ios-2026-12-11-m1-round-1.md) | iOS | 2026-12-11 | M1 (IOS0a–IOS7) | `da470c0` | 8 | 3 fixed, 5 proposed |
 
 ## File naming
 
