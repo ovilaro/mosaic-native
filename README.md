@@ -11,11 +11,19 @@ collection is encrypted on the device before it is uploaded, and the server cann
 payload (**IOS1**), the local store (**IOS2**), the network layer (**IOS3**), the app shell
 (**IOS4**), the collection shelf (**IOS5**), search (**IOS6**), detail (**IOS7**) and
 Settings/About/export-import (**IOS8a**) are done. The app builds, the package's 109 tests pass,
-and the last device pass ran 59 app unit tests and 10 UI tests green. **IOS8** was split so the
-sync-dependent settings screens (IOS8b) wait for the sync client. The M1 slice is
-**IOS0a–IOS8a**. A hands-on device pass logged eight UI issues (see
-[Field testing](#field-testing)); all eight fixes are in and the M1 TestFlight cut is next, after
-the owner's visual pass.
+and the last device pass ran 59 app unit tests and 10 UI tests green. **IOS8 is split**: IOS8a
+(Settings, About, export/import) closes M1; IOS8b (danger zone, sync settings polish,
+accessibility) comes after IOS10 in M3. The M1 slice is **IOS0a–IOS8a**; no Android or server
+application code.
+
+Two hands-on device passes on 2026-12-11: round 1 found **eight UI/UX issues** in the
+IOS0a–IOS7 slice — image caching, filter state and colours, the tab bar on detail, search recents,
+Refresh Date, the delete confirmation and an empty share — and all eight are fixed. Round 2
+re-tested those fixes and found **four follow-ups**: the tab bar's late return, for which a UIKit
+container is accepted (ADR 0023) but whose code is stashed, not merged; the share still arriving
+as a `.txt`; the privacy policy, whose hosted page and in-app link are accepted but stashed; and
+the search removal confirmation, which anchors to the wrong row. Round 2's issue list is closed;
+the fixes are next.
 **AND0** (Android) and **SER1** (sync service) have not started. The documents in
 [`docs/`](docs/) are the source of truth.
 
@@ -46,17 +54,20 @@ found eight issues:
 
 | Area | What was found | Status |
 |---|---|---|
-| Collection | Covers take a visible beat to appear; large book covers are worst | proposed |
-| Collection | The filter button signals "active" only by turning blue — the default tint | proposed |
-| Detail | The tab bar keeps the old status after you change an item's status | proposed |
-| Filter sheet | Category rows use a text grey as a card fill, in both themes | proposed |
-| Search | Recent searches fill up with every prefix typed, not the finished query | proposed |
-| Detail | "Refresh Date" behaves like a debug button, not a feature | proposed |
-| Detail | The delete confirmation is bottom-anchored and can drop its Cancel button | proposed |
-| Detail | Sharing to WhatsApp sends an empty message | proposed |
+| Collection | Covers take a visible beat to appear; large book covers are worst | fixed |
+| Collection | The filter button signals "active" only by turning blue — the default tint | fixed |
+| Detail | The tab bar keeps the old status after you change an item's status | fixed |
+| Filter sheet | Category rows use a text grey as a card fill, in both themes | fixed |
+| Search | Recent searches fill up with every prefix typed, not the finished query | fixed |
+| Detail | "Refresh Date" behaves like a debug button, not a feature | fixed |
+| Detail | The delete confirmation is bottom-anchored and can drop its Cancel button | fixed |
+| Detail | Sharing to WhatsApp sends an empty message | fixed |
 
-IOS8a is built before this round's fixes; anything new found while building it joins the same
-round rather than opening a new one.
+All eight are fixed. A second pass, [iOS round 2](docs/qa/ios-2026-12-11-m1-round-2.md), logged four
+follow-ups from re-testing those fixes: the tab bar's late return, for which a UIKit container is
+accepted (ADR 0023) but not merged; the share still arriving as a `.txt`; the privacy policy,
+whose hosted page and in-app link are accepted but stashed; and the search removal confirmation
+pointing at the wrong row. Round 2's issue list is closed; the fixes are next.
 
 ## How it works
 

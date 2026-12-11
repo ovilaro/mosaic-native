@@ -20,7 +20,11 @@ be handed to a subagent without extra context.
 ## 1. Verdict: SwiftUI, with no UIKit screen code
 
 **Use SwiftUI as the only UI framework. Do not build a UIKit app and do not mix UIKit view
-controllers into screens.** Contingency below.
+controllers into screens.** Contingency below. The one accepted exception is the root container,
+not a screen: a UIKit `UITabBarController` with one `UINavigationController` per tab is accepted
+for round 2 #1 (ADR 0023), because only the navigation controller can tie the tab bar's hiding to
+the interactive push and pop. Its code is stashed, not merged; the current shell is the SwiftUI
+`TabView`. Every screen, sheet and control stays SwiftUI.
 
 Why SwiftUI wins for *this* app:
 
@@ -36,7 +40,7 @@ Why SwiftUI wins for *this* app:
 | `CachedNetworkImage` | `URLCache` + `ImageIO` downsampling view | low |
 | `google_fonts` (runtime download) | bundled Inter + `Font.custom(_:size:relativeTo:)` | none |
 | `SharedPreferences` | `UserDefaults` / `@AppStorage` | none |
-| `LazyIndexedStack` | `TabView` (keeps tab state natively) | none |
+| `LazyIndexedStack` | `UITabBarController` + one navigation stack per tab (keeps tab state natively; ADR 0023) | none |
 | `Provider` DI | one `AppEnvironment` injected with `.environment` | none |
 
 UIKit is unnecessary here: there is no collection-view-heavy screen that SwiftUI cannot
@@ -438,7 +442,9 @@ ItemRepository (local SQLite, only writer)
 |---|---|
 | `ios/Mosaic/App/MosaicApp.swift` | `@main`, builds `AppEnvironment`, injects it |
 | `ios/Mosaic/App/AppEnvironment.swift` | database, repository, clients, settings — one composition root |
-| `ios/Mosaic/App/RootView.swift` | `TabView` (3 status tabs + Settings), tab-scoped `NavigationStack` |
+| `ios/Mosaic/App/RootView.swift` | `TabView` (3 status tabs + Settings), tab-scoped `NavigationStack`; round 2 #1 replaces this with the UIKit container below |
+| `ios/Mosaic/App/TabShell.swift` | *(round 2 #1, stashed, not in the tree)* `UITabBarController`, one `UINavigationController` per status tab, settings host, tint + theme (ADR 0023) |
+| `ios/Mosaic/App/CollectionCoordinator.swift` | *(round 2 #1, stashed, not in the tree)* one tab's stack: hosted shelf, detail and search pushes |
 | `ios/Mosaic/App/Strings.swift` | every user-visible string, English only (String Catalog later) |
 | `Features/Collection/*` | grid tab, `CollectionViewModel`, toolbar, empty state |
 | `Features/Search/*` | search screen, `SearchViewModel`, rows |
@@ -523,7 +529,7 @@ Use the system glass APIs (iOS 26) rather than re-implementing blur:
 
 | Surface | Treatment |
 |---|---|
-| Tab bar | native `TabView` glass bar; `.tabBarMinimizeBehavior(.onScrollDown)` so the grid gains height while scrolling |
+| Tab bar | native `UITabBarController` glass bar (ADR 0023); `.tabBarMinimizeBehavior(.onScrollDown)` so the grid gains height while scrolling |
 | Navigation bar / toolbar | native glass; `ToolbarSpacer` grouping; glass button style for icon actions |
 | Sort + filter cluster | `GlassEffectContainer` with two glass buttons (keeps adjacent glass from double-blurring) |
 | Sheets (filters, pairing, account) | native sheet with glass chrome, `.presentationDetents` |
@@ -557,10 +563,20 @@ Use the system glass APIs (iOS 26) rather than re-implementing blur:
 
 ### 9.3 Root
 
-`TabView` with `Not Started` (`tray.full`), `In Progress` (`eye`), `Finished` (`archivebox`),
-`Settings` (`gearshape`). Each status tab owns its own `NavigationStack`. Labels always visible
-(no toggle, no custom bar). The glass tab bar floats over content, and it is hidden while a
-detail is pushed: the shelf behind must not keep highlighting a status the item has left (§9.6).
+**Round 2 #1, accepted and stashed, not merged.** The current shell is the SwiftUI `TabView` with a
+`NavigationStack` per tab; this section describes the replacement, and the push mechanics in §9.5
+and §9.6 belong to it.
+
+A UIKit `UITabBarController` (ADR 0023) with `Not Started` (`tray.full`), `In Progress` (`eye`),
+`Finished` (`archivebox`) and `Settings` (`gearshape`). Each status tab is a
+`UINavigationController` hosting `CollectionView` in a `UIHostingController`; Settings hosts
+`SettingsView` directly and keeps its SwiftUI `NavigationStack`. Labels always visible (no
+toggle, no custom bar), `.tabBarMinimizeBehavior(.onScrollDown)`, `mosaicAccent` as the tint and
+`overrideUserInterfaceStyle` from the theme. The glass tab bar floats over content, and the
+detail is pushed as a hosted controller with `hidesBottomBarWhenPushed`: the navigation
+controller owns the transition, so the bar leaves and returns with the interactive back gesture
+instead of after it. The shelf behind must not keep highlighting a status the item has left
+(§9.6). Screens stay SwiftUI; this container is the app's only UIKit.
 
 ### 9.4 Collection tab
 
@@ -585,9 +601,10 @@ detail is pushed: the shelf behind must not keep highlighting a status the item 
 
 ### 9.5 Search
 
-- Pushed screen; `.searchable` with a glass field in the nav bar, `.searchScopes`
-  (All / Games / Books), `.searchSuggestions` = recent searches while the field is empty. Once a
-  query is typed the results own the screen; a prefix never re-presents a suggestion over them.
+- Pushed by `CollectionCoordinator` onto its tab's `UINavigationController`; `.searchable` with a
+  glass field in the nav bar, `.searchScopes` (All / Games / Books), `.searchSuggestions` =
+  recent searches while the field is empty. Once a query is typed the results own the screen; a
+  prefix never re-presents a suggestion over them.
 - Rows are solid `List` rows: 60×60 thumb, title (2 lines), category symbol + `shortDesc`,
   trailing add (`plus.circle.fill`) or delete (`trash.circle.fill`) button.
 - States: recents/hint, loading, results, per-source error banner with Retry, empty
@@ -596,20 +613,23 @@ detail is pushed: the shelf behind must not keep highlighting a status the item 
 
 ### 9.6 Detail
 
-- `NavigationStack` push, inline title, glass share button (`ShareLink`).
+- Pushed by `CollectionCoordinator` as a hosted controller with `hidesBottomBarWhenPushed`, inline
+  title, glass share button (`ShareLink`).
 - States: `pending` → `ProgressView("Loading details…")`; `failed` → message + Retry (status,
   share and delete remain usable); `complete` → content.
 - Content: cover (max 260 pt, solid card, ribbon), `shortDesc`, glass segmented status picker,
   summary, story sections, metadata table, destructive delete.
 - Metadata table: two columns (1:2), hairline separators, 8 pt padding, insertion order from
   (`data-contract` §1.1) preserved.
-- Delete: `.alert` with a destructive role and a Cancel; pop on success.
+- Delete: `.alert` with a destructive role and a Cancel; the coordinator pops on success through
+  the detail's `onClose`.
 - Share: the screen prefetches the cover (10 s timeout, downsampled to a 1200 px JPEG) so the
-  share sheet's export never touches the network; `ShareLink` offers the text as **inline plain
-  text** plus the `.jpg` when the prefetch succeeded, and text alone otherwise. WhatsApp and
-  Messages receive a message body, not an attachment: a `.txt` arrived as an empty message. The
-  text carries name, `shortDesc`, summary, and the Open Library page for a book (the stored IGDB
-  object has no page URL, so a game's text omits it). Never `nil`, never a crash.
+  share sheet's export never touches the network; `ShareLink` carries the text plus the `.jpg`
+  when the prefetch succeeded, and text alone otherwise. **The current payload is still wrong
+  (QA round 2 #2): the text is a data item, so iMessage shows a `.txt` attachment and WhatsApp
+  opens empty; it becomes a `String` item with the cover as a separate item.** The text carries
+  name, `shortDesc`, summary, and the Open Library page for a book (the stored IGDB object has no
+  page URL, so a game's text omits it). Never `nil`, never a crash.
 
 ### 9.7 Settings and the sync screens
 
@@ -627,8 +647,8 @@ Sections, in this order:
      fewer than 30 days of inactivity remain. *(Screens ship with IOS10; IOS8b polishes the entry
      point and its copy.)*
 3. **About** — version, "Powered by IGDB" (required by IGDB's terms), Open Library attribution,
-   AGPL-3.0, third-party licences (GRDB, Inter), privacy policy (a local statement until the hosted
-   page lands in IOS11). *(IOS8a)*
+   AGPL-3.0, third-party licences (GRDB, Inter), privacy policy (the local statement today; the
+   hosted page and its in-app link are round 2 #3, stashed and not merged). *(IOS8a)*
 4. **Data** — Export collection (JSON, data only, never the key), Import via `.fileImporter`.
    Import **replaces the live collection** with the file's live set; it is not additive
    (`data-contract.md` §6). *(IOS8a)*

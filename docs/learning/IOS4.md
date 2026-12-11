@@ -6,10 +6,15 @@ loader, then injects itself (and the observable settings) through SwiftUI's envi
 has an explicit lifecycle: `loading → ready | failed`, `MosaicApp` owns that state, and a thrown
 `AppDatabase` error becomes a Retry screen — a missing or unopenable store never crashes and never
 shows a blank window. `-mosaicDatabasePath` exists only in debug builds, so the failure path can be
-exercised in a UI test without touching the real collection. The four `TabView` tabs each own a
-`NavigationStack`, and the theme preference is read from the `@Observable` settings store so
-`.preferredColorScheme` follows White/Black/System. All copy sits in `Strings.swift` for a future
-String Catalog.
+exercised in a UI test without touching the real collection. The four tabs each own a navigation
+stack, and the theme preference is read from the `@Observable` settings store so the screen
+appearance follows White/Black/System. All copy sits in `Strings.swift` for a future String
+Catalog.
+
+IOS4 originally built that shell as a SwiftUI `TabView`; QA round 2 #1 accepts replacing the
+container with a UIKit `UITabBarController` (ADR 0023) so the tab bar follows the interactive push,
+while every screen stays SwiftUI. That change is stashed, not merged, so the app still runs the
+`TabView` described above.
 
 **Exercise.** Put a failing sync provider where the composition root currently assembles its
 services — when IOS10 lands, that is `NoopSync` replaced by a fake that throws on the first push —

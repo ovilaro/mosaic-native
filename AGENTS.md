@@ -143,6 +143,9 @@ Never commit it, never quote it in `docs/`, code, tests or commit messages.
 
 - Swift 6 language mode, strict concurrency, warnings as errors.
 - `MosaicCore` must not import SwiftUI or UIKit — it builds and tests on macOS.
+- Screens are SwiftUI. The root shell is a SwiftUI `TabView` with a `NavigationStack` per tab
+  today; a UIKit `UITabBarController` with one `UINavigationController` per tab is accepted for
+  round 2 #1 (ADR 0023) but its code is stashed, not merged.
 - Value types for domain models; one actor owns the database; view models are `@MainActor
   @Observable`.
 - System controls, Liquid Glass on chrome only. No Material look-alikes (ADR 0002, 0019).

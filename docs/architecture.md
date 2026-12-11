@@ -204,7 +204,7 @@ the index below is canonical until then.
 
 | # | Decision | Core rationale |
 |---|---|---|
-| 0001 | SwiftUI, no UIKit screens | every screen is a first-party SwiftUI shape; UIKit only as a documented grid fallback |
+| 0001 | SwiftUI, no UIKit screens | every screen is a first-party SwiftUI shape; UIKit only as the documented grid fallback and the root shell (0023) |
 | 0002 | iOS 26+, iPhone only, Liquid Glass chrome | one visual path, system glass APIs, no iPad two-pane scope |
 | 0003 | GRDB/SQLite over SwiftData | explicit schema/migrations, macOS-testable core, and SwiftData+CloudKit cannot reach Android |
 | 0004 | Deterministic ids (`UUIDv5`) | two devices adding the same book offline converge without a merge queue |
@@ -226,6 +226,7 @@ the index below is canonical until then.
 | 0020 | Private dev host, economical VPS for production | exercises the real deployment path without exposing a home network; dev and prod stay separate |
 | 0021 | Conflicts queue for the user; server `rev` governs everything automatic | a dirty row meeting a newer remote row is staged, not guessed; nothing is silently lost or overwritten |
 | 0022 | AGPL-3.0 stays; Apple distribution under a section 7 permission | external TestFlight is conveyance, the source is already public, and the permission removes the Apple-terms conflict without a relicence |
+| 0023 | UIKit root container, SwiftUI screens | `UITabBarController` plus one `UINavigationController` per tab lets the navigation controller own the push, so the tab bar leaves and returns with the interactive gesture (`hidesBottomBarWhenPushed`); every screen, the design system and the view models stay SwiftUI |
 
 ---
 

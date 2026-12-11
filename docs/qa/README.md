@@ -8,6 +8,8 @@ says why.
 - **Owner-driven.** Every issue was found by the repository owner using the app, not by an
   automated scan. Automated coverage lives in the test suites; these rounds are for what only
   a human notices.
+- **One open round.** The newest round collects findings until the owner's review of the previous
+  one is finished; a previous file is not reopened.
 - **Not for parity defects.** Any behaviour inherited from the original Flutter app belongs in
   [`parity.md`](../parity.md).
 - **One platform per file.** iOS, Android and the sync service each get their own rounds.
@@ -21,7 +23,8 @@ says why.
 
 | Round | Platform | Date | Milestone | Base commit | Issues | Status |
 |---|---|---|---|---|---|---|
-| [iOS round 1](ios-2026-12-11-m1-round-1.md) | iOS | 2026-12-11 | M1 (IOS0a–IOS7) | `da470c0` | 8 | 8 fixed |
+| [iOS round 2](ios-2026-12-11-m1-round-2.md) | iOS | 2026-12-11 | M1 (IOS0a–IOS8a) | `19e29e2` | 4 | closed to new findings: 2 accepted, 2 proposed |
+| [iOS round 1](ios-2026-12-11-m1-round-1.md) | iOS | 2026-12-11 | M1 (IOS0a–IOS8a) | `da470c0` | 8 | 8 fixed |
 
 ## File naming
 
