@@ -6,17 +6,20 @@ import SwiftUI
 /// action live in `DetailViewModel`. The navigation title carries the name, so the
 /// content does not repeat it (§9.8).
 struct DetailView: View {
-    @Environment(\.dismiss) private var dismiss
     @State private var model: DetailViewModel
     @State private var showingDeleteConfirmation = false
+
+    private let onClose: () -> Void
 
     @MainActor
     init(
         itemID: UUID,
         repository: any ItemRepository,
         details: any BookDetailFetching,
-        images: any ImageLoading
+        images: any ImageLoading,
+        onClose: @escaping () -> Void
     ) {
+        self.onClose = onClose
         _model = State(
             initialValue: DetailViewModel(
                 id: itemID,
@@ -34,7 +37,6 @@ struct DetailView: View {
             .navigationTitle(model.item?.display.name ?? Strings.itemDetailTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { shareButton }
-            .toolbar(.hidden, for: .tabBar)
             .task { await model.load() }
             .alert(
                 actionFailureTitle,
@@ -48,7 +50,7 @@ struct DetailView: View {
                 Text(actionFailureMessage)
             }
             .onChange(of: model.didDelete) { _, deleted in
-                if deleted { dismiss() }
+                if deleted { onClose() }
             }
             .sensoryFeedback(.selection, trigger: model.statusRevision)
             .sensoryFeedback(.warning, trigger: model.didDelete)
@@ -257,25 +259,14 @@ struct DetailView: View {
     private var shareButton: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
             if let item = model.item {
-                if let image = model.shareImage {
-                    ShareLink(
-                        item: ItemShare(item: item, imageData: image),
-                        preview: SharePreview(item.display.name)
-                    ) {
-                        Image(systemName: "square.and.arrow.up")
-                    }
-                    .accessibilityLabel(Strings.share)
-                    .accessibilityIdentifier("detail.share")
-                } else {
-                    ShareLink(
-                        item: ItemTextShare(item: item),
-                        preview: SharePreview(item.display.name)
-                    ) {
-                        Image(systemName: "square.and.arrow.up")
-                    }
-                    .accessibilityLabel(Strings.share)
-                    .accessibilityIdentifier("detail.share")
+                ShareLink(
+                    items: ShareFiles.items(for: item, cover: model.shareImage),
+                    preview: { _ in SharePreview(item.display.name) }
+                ) {
+                    Image(systemName: "square.and.arrow.up")
                 }
+                .accessibilityLabel(Strings.share)
+                .accessibilityIdentifier("detail.share")
             }
         }
     }
@@ -314,7 +305,8 @@ struct DetailView: View {
             itemID: UUID(),
             repository: PreviewRepository(),
             details: PreviewDetailService(),
-            images: ImageLoader()
+            images: ImageLoader(),
+            onClose: {}
         )
     }
 }

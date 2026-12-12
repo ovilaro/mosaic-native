@@ -4,10 +4,39 @@ import ImageIO
 import MosaicCore
 import UniformTypeIdentifiers
 
-/// The share attachments: the text as inline UTF-8 (a message body WhatsApp and
-/// Messages accept) and, when the cover was prefetched, a downsampled `.jpg`
-/// (docs/ios-plan.md §9.6). The text is never a file: a `.txt` attachment arrives
-/// as an empty message on WhatsApp.
+/// Why a share item cannot answer a representation it does not carry.
+private enum ShareItemError: Error {
+    case notText
+    case notCover
+}
+
+/// The two things a detail shares (docs/ios-plan.md §9.6, QA round 2 #2): the
+/// text as a real `String` item, and the cover as a second item. A receiver
+/// picks one representation per item, so one item carrying both arrived as a
+/// `.txt` on iMessage and as nothing on WhatsApp.
+enum ShareItem: Transferable, Sendable {
+    case text(String)
+    case cover(Data)
+
+    static var transferRepresentation: some TransferRepresentation {
+        // `String` registers `public.utf8-plain-text`, the value type receivers
+        // put in a message body — not a plain-text data item they turn into a
+        // file.
+        ProxyRepresentation { (item: ShareItem) throws -> String in
+            guard case let .text(text) = item else { throw ShareItemError.notText }
+            return text
+        }
+        .exportingCondition { if case .text = $0 { true } else { false } }
+
+        DataRepresentation(exportedContentType: .jpeg) { item in
+            guard case let .cover(data) = item else { throw ShareItemError.notCover }
+            return data
+        }
+        .exportingCondition { if case .cover = $0 { true } else { false } }
+    }
+}
+
+/// Text composition and the cover prefetch.
 enum ShareFiles {
     /// Name, short description, summary and (for books) the Open Library page.
     /// Empty fragments are omitted, never interpolated as `nil` or `"null"`.
@@ -26,32 +55,14 @@ enum ShareFiles {
         return parts.joined(separator: "\n")
     }
 
-    /// The inline representation: plain text, UTF-8, no staging file.
-    static func textData(for item: Item) -> Data {
-        Data(text(for: item).utf8)
-    }
-
-    /// A stable, filesystem-safe base name for both attachments.
-    static func fileBaseName(for item: Item) -> String {
-        let forbidden = CharacterSet(charactersIn: "/\\:?%*|\"<>\n\r\t")
-        var cleaned = item.display.name
-            .components(separatedBy: forbidden)
-            .joined(separator: "-")
-            .split(whereSeparator: \.isWhitespace)
-            .joined(separator: "-")
-        while cleaned.contains("--") {
-            cleaned = cleaned.replacingOccurrences(of: "--", with: "-")
+    /// Text first, so an app that takes a single item takes the message; the
+    /// cover follows only when the prefetch succeeded.
+    static func items(for item: Item, cover: Data?) -> [ShareItem] {
+        var items: [ShareItem] = [.text(text(for: item))]
+        if let cover {
+            items.append(.cover(cover))
         }
-        cleaned = cleaned.trimmingCharacters(in: CharacterSet(charactersIn: "-."))
-        let name = cleaned.isEmpty ? "Item" : String(cleaned.prefix(60))
-        return "Mosaic-\(name)"
-    }
-
-    static func writeImage(_ jpeg: Data, for item: Item) throws -> URL {
-        let url = try stagingDirectory()
-            .appending(path: fileBaseName(for: item) + ".jpg")
-        try jpeg.write(to: url, options: .atomic)
-        return url
+        return items
     }
 
     static func jpegData(_ image: CGImage, quality: CGFloat) -> Data? {
@@ -73,79 +84,19 @@ enum ShareFiles {
         return data as Data
     }
 
-    // MARK: Helpers
-
-    private static func nonEmpty(_ value: String?) -> String? {
-        guard let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines),
-              !trimmed.isEmpty
-        else { return nil }
-        return trimmed
-    }
-
-    /// IGDB exposes no stable page URL in the stored object, so games carry no
-    /// link; a book links to its Open Library work.
-    private static func shareURL(for item: Item) -> URL? {
-        guard item.category == .book,
-              let content = try? item.payload.decodedBook(),
-              let key = content.search.key,
-              key.hasPrefix("/works/") || key.hasPrefix("/books/"),
-              let url = URL(string: "https://openlibrary.org" + key)
-        else { return nil }
-        return url
-    }
-
-    private static func stagingDirectory() throws -> URL {
-        let directory = FileManager.default.temporaryDirectory
-            .appending(path: "MosaicShare-\(UUID().uuidString)", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(
-            at: directory,
-            withIntermediateDirectories: true
-        )
-        return directory
-    }
-}
-
-/// Text-only share (parity.md row 17). Used whenever the cover is absent or its
-/// prefetch failed: a representation that cannot throw leaves the share intact
-/// instead of failing the whole export.
-struct ItemTextShare: Transferable, Sendable {
-    let item: Item
-
-    static var transferRepresentation: some TransferRepresentation {
-        DataRepresentation(exportedContentType: .plainText) { share in
-            ShareFiles.textData(for: share.item)
-        }
-    }
-}
-
-/// Text plus a cover JPEG. The image bytes arrive *before* the share sheet opens
-/// (`fetchImageData`), so no representation performs network I/O at export time —
-/// the failure mode that would otherwise take the text share down with it.
-struct ItemShare: Transferable, Sendable {
-    let item: Item
-    /// Already downsampled JPEG bytes.
-    let imageData: Data
+    // MARK: Prefetch
 
     static let imageTimeout: Duration = .seconds(10)
     static let imageMaxPixelSize = 1200
     static let jpegQuality = 0.9
 
-    static var transferRepresentation: some TransferRepresentation {
-        DataRepresentation(exportedContentType: .plainText) { share in
-            ShareFiles.textData(for: share.item)
-        }
-        FileRepresentation(exportedContentType: .jpeg) { share in
-            SentTransferredFile(try ShareFiles.writeImage(share.imageData, for: share.item))
-        }
-    }
-
     /// The prefetch: cover bytes raced against a 10 s timeout, downsampled and
     /// JPEG-encoded once. Any failure — 404, timeout, undecodable bytes — is
-    /// `nil`, which the detail screen turns into a text-only share.
+    /// `nil`, which turns the share into text-only.
     static func fetchImageData(
         from url: URL,
         images: any ImageLoading,
-        timeout: Duration = ItemShare.imageTimeout
+        timeout: Duration = ShareFiles.imageTimeout
     ) async -> Data? {
         do {
             let data = try await race(
@@ -155,9 +106,9 @@ struct ItemShare: Transferable, Sendable {
             guard
                 let image = ImageLoader.downsample(
                     data,
-                    maxPixelSize: ItemShare.imageMaxPixelSize
+                    maxPixelSize: imageMaxPixelSize
                 ),
-                let jpeg = ShareFiles.jpegData(image, quality: ItemShare.jpegQuality)
+                let jpeg = jpegData(image, quality: jpegQuality)
             else { return nil }
             return jpeg
         } catch {
@@ -184,10 +135,24 @@ struct ItemShare: Transferable, Sendable {
         }
     }
 
-    // MARK: Test-facing forwards
+    // MARK: Helpers
 
-    static func text(for item: Item) -> String { ShareFiles.text(for: item) }
-    static func textData(for item: Item) -> Data { ShareFiles.textData(for: item) }
-    static func fileBaseName(for item: Item) -> String { ShareFiles.fileBaseName(for: item) }
-    func writeImage() throws -> URL { try ShareFiles.writeImage(imageData, for: item) }
+    private static func nonEmpty(_ value: String?) -> String? {
+        guard let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !trimmed.isEmpty
+        else { return nil }
+        return trimmed
+    }
+
+    /// IGDB exposes no stable page URL in the stored object, so games carry no
+    /// link; a book links to its Open Library work.
+    private static func shareURL(for item: Item) -> URL? {
+        guard item.category == .book,
+              let content = try? item.payload.decodedBook(),
+              let key = content.search.key,
+              key.hasPrefix("/works/") || key.hasPrefix("/books/"),
+              let url = URL(string: "https://openlibrary.org" + key)
+        else { return nil }
+        return url
+    }
 }

@@ -6,7 +6,6 @@ import SwiftUI
 /// the search field/scopes and the two destructive confirmations.
 struct SearchView: View {
     @State private var viewModel: SearchViewModel
-    @State private var pendingRemoval: SearchResult?
     @FocusState private var fieldFocused: Bool
 
     @MainActor
@@ -59,22 +58,6 @@ struct SearchView: View {
                 fieldFocused = false
             }
             .task { fieldFocused = true }
-            .confirmationDialog(
-                Strings.removeTitle,
-                isPresented: Binding(
-                    get: { pendingRemoval != nil },
-                    set: { if !$0 { pendingRemoval = nil } }
-                ),
-                presenting: pendingRemoval
-            ) { result in
-                Button(Strings.remove, role: .destructive) {
-                    pendingRemoval = nil
-                    Task { await viewModel.remove(result) }
-                }
-                Button(Strings.cancel, role: .cancel) { pendingRemoval = nil }
-            } message: { result in
-                Text(Strings.removeMessage(result.display.name))
-            }
             .alert(
                 viewModel.actionFailure == .remove
                     ? Strings.removeFailedTitle
@@ -162,10 +145,14 @@ struct SearchView: View {
                 ForEach(viewModel.results) { result in
                     SearchResultRow(
                         result: result,
-                        isAdded: viewModel.isAdded(result)
-                    ) {
-                        toggle(result)
-                    }
+                        isAdded: viewModel.isAdded(result),
+                        onAdd: {
+                            Task { await viewModel.add(result) }
+                        },
+                        onRemove: {
+                            Task { await viewModel.remove(result) }
+                        }
+                    )
                 }
 
                 if viewModel.hasMore {
@@ -235,15 +222,5 @@ struct SearchView: View {
         .buttonStyle(.plain)
         .accessibilityIdentifier("search.loadMore")
         .onAppear { viewModel.loadMore() }
-    }
-
-    // MARK: Actions
-
-    private func toggle(_ result: SearchResult) {
-        if viewModel.isAdded(result) {
-            pendingRemoval = result
-        } else {
-            Task { await viewModel.add(result) }
-        }
     }
 }

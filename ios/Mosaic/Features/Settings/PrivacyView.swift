@@ -13,6 +13,18 @@ struct PrivacyView: View {
                 section(Strings.privacyCoversTitle, Strings.privacyCoversBody)
                 section(Strings.privacySyncTitle, Strings.privacySyncBody)
                 section(Strings.privacyDeletionTitle, Strings.privacyDeletionBody)
+
+                if let url = Strings.privacyPolicyURL {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Link(Strings.privacyOnline, destination: url)
+                            .font(.mosaicBody)
+                            .accessibilityIdentifier("privacy.online")
+                        Text(Strings.privacyOnlineNote)
+                            .font(.mosaicTertiary)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.top, 4)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding()

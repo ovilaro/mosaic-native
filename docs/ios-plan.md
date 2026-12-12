@@ -23,8 +23,8 @@ be handed to a subagent without extra context.
 controllers into screens.** Contingency below. The one accepted exception is the root container,
 not a screen: a UIKit `UITabBarController` with one `UINavigationController` per tab is accepted
 for round 2 #1 (ADR 0023), because only the navigation controller can tie the tab bar's hiding to
-the interactive push and pop. Its code is stashed, not merged; the current shell is the SwiftUI
-`TabView`. Every screen, sheet and control stays SwiftUI.
+the interactive push and pop. It is the current root container; every screen, sheet and control
+stays SwiftUI.
 
 Why SwiftUI wins for *this* app:
 
@@ -442,9 +442,9 @@ ItemRepository (local SQLite, only writer)
 |---|---|
 | `ios/Mosaic/App/MosaicApp.swift` | `@main`, builds `AppEnvironment`, injects it |
 | `ios/Mosaic/App/AppEnvironment.swift` | database, repository, clients, settings — one composition root |
-| `ios/Mosaic/App/RootView.swift` | `TabView` (3 status tabs + Settings), tab-scoped `NavigationStack`; round 2 #1 replaces this with the UIKit container below |
-| `ios/Mosaic/App/TabShell.swift` | *(round 2 #1, stashed, not in the tree)* `UITabBarController`, one `UINavigationController` per status tab, settings host, tint + theme (ADR 0023) |
-| `ios/Mosaic/App/CollectionCoordinator.swift` | *(round 2 #1, stashed, not in the tree)* one tab's stack: hosted shelf, detail and search pushes |
+| `ios/Mosaic/App/RootView.swift` | `TabShell` over the theme; the UIKit container below owns the tabs |
+| `ios/Mosaic/App/TabShell.swift` | `UITabBarController`, one `UINavigationController` per status tab, settings host, tint + theme (ADR 0023) |
+| `ios/Mosaic/App/CollectionCoordinator.swift` | one tab's stack: hosted shelf, detail and search pushes |
 | `ios/Mosaic/App/Strings.swift` | every user-visible string, English only (String Catalog later) |
 | `Features/Collection/*` | grid tab, `CollectionViewModel`, toolbar, empty state |
 | `Features/Search/*` | search screen, `SearchViewModel`, rows |
@@ -563,11 +563,7 @@ Use the system glass APIs (iOS 26) rather than re-implementing blur:
 
 ### 9.3 Root
 
-**Round 2 #1, accepted and stashed, not merged.** The current shell is the SwiftUI `TabView` with a
-`NavigationStack` per tab; this section describes the replacement, and the push mechanics in §9.5
-and §9.6 belong to it.
-
-A UIKit `UITabBarController` (ADR 0023) with `Not Started` (`tray.full`), `In Progress` (`eye`),
+**Round 2 #1, fixed.** A UIKit `UITabBarController` (ADR 0023) with `Not Started` (`tray.full`), `In Progress` (`eye`),
 `Finished` (`archivebox`) and `Settings` (`gearshape`). Each status tab is a
 `UINavigationController` hosting `CollectionView` in a `UIHostingController`; Settings hosts
 `SettingsView` directly and keeps its SwiftUI `NavigationStack`. Labels always visible (no
@@ -647,8 +643,8 @@ Sections, in this order:
      fewer than 30 days of inactivity remain. *(Screens ship with IOS10; IOS8b polishes the entry
      point and its copy.)*
 3. **About** — version, "Powered by IGDB" (required by IGDB's terms), Open Library attribution,
-   AGPL-3.0, third-party licences (GRDB, Inter), privacy policy (the local statement today; the
-   hosted page and its in-app link are round 2 #3, stashed and not merged). *(IOS8a)*
+   AGPL-3.0, third-party licences (GRDB, Inter), privacy policy (the local statement, plus the
+   hosted page and its in-app link from round 2 #3). *(IOS8a)*
 4. **Data** — Export collection (JSON, data only, never the key), Import via `.fileImporter`.
    Import **replaces the live collection** with the file's live set; it is not additive
    (`data-contract.md` §6). *(IOS8a)*

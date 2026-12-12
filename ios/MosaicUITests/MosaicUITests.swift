@@ -293,6 +293,15 @@ final class MosaicUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["about.openLibrary"].exists)
         XCTAssertTrue(app.descendants(matching: .any)["about.privacy"].exists)
 
+        app.buttons["about.privacy"].tap()
+        XCTAssertTrue(app.navigationBars["Privacy Policy"].waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            app.descendants(matching: .any)["privacy.online"].exists,
+            "The privacy screen must link to the hosted policy"
+        )
+        app.buttons["BackButton"].tap()
+        XCTAssertTrue(app.navigationBars["About Mosaic"].waitForExistence(timeout: 5))
+
         app.buttons["about.acknowledgements"].tap()
         XCTAssertTrue(app.navigationBars["Acknowledgements"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["GRDB.swift"].exists)

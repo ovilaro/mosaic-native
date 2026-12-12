@@ -6,7 +6,10 @@ import SwiftUI
 struct SearchResultRow: View {
     let result: SearchResult
     let isAdded: Bool
-    let toggle: () -> Void
+    let onAdd: () -> Void
+    let onRemove: () -> Void
+
+    @State private var confirmingRemoval = false
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
@@ -32,7 +35,13 @@ struct SearchResultRow: View {
 
             Spacer(minLength: 8)
 
-            Button(action: toggle) {
+            Button {
+                if isAdded {
+                    confirmingRemoval = true
+                } else {
+                    onAdd()
+                }
+            } label: {
                 Image(systemName: isAdded ? "trash.circle.fill" : "plus.circle.fill")
                     .font(.title2)
                     .foregroundStyle(isAdded ? Color.red : Color.mosaicAccent)
@@ -40,6 +49,19 @@ struct SearchResultRow: View {
             .buttonStyle(.plain)
             .accessibilityLabel(isAdded ? Strings.removeFromCollection : Strings.addToCollection)
             .accessibilityIdentifier("search.toggle.\(result.apiId)")
+            // On the control that started it: the dialog attached to the list
+            // anchored the popover to another row (QA round 2 #4).
+            .alert(Strings.removeTitle, isPresented: $confirmingRemoval) {
+                Button(Strings.remove, role: .destructive) {
+                    confirmingRemoval = false
+                    onRemove()
+                }
+                Button(Strings.cancel, role: .cancel) {
+                    confirmingRemoval = false
+                }
+            } message: {
+                Text(Strings.removeMessage(result.display.name))
+            }
         }
         .padding(.vertical, 4)
     }

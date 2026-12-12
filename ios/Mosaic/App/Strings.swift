@@ -158,6 +158,15 @@ enum Strings {
     static let openLibraryURL = URL(string: "https://openlibrary.org")
     static let agplURL = URL(string: "https://www.gnu.org/licenses/agpl-3.0.html")
     static let repositoryURL = URL(string: "https://github.com/ovilaro/mosaic-native")
+    /// The canonical policy, hosted from `site/privacy/` by GitHub Pages (round 2
+    /// #3). The same URL goes into App Store Connect's Privacy Policy field.
+    static let privacyPolicyURL = URL(
+        string: "https://ovilaro.github.io/mosaic-native/privacy/"
+    )
+    static let privacyOnline = "Read the full policy online"
+    static let privacyOnlineNote = """
+        The hosted page is the canonical version and carries the contact address.
+        """
 
     // Settings: Data (IOS8a)
     static let data = "Data"

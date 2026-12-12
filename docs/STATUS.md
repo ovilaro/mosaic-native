@@ -24,30 +24,29 @@ resurrects a local tombstone, nothing is hard-deleted, and any malformed item re
 file with the database untouched. The confirmation and result name added / replaced / removed;
 a second import of the same file is a no-op. Device settings are never touched. `MosaicCore`
 carries `CollectionFile` and `CollectionTransferring`; the importer executes the shared
-`export/` vectors. The fast lane is green with **109 tests**; `xcodebuild build` is green, and the
-last device pass ran **59 app unit tests and 10 UI tests** green, the About screen included. **IOS8
-is split**: IOS8a (Settings, About, export/import) closes M1; IOS8b (danger zone, sync settings
-polish, accessibility) comes after IOS10 in M3. The M1 slice is **IOS0a–IOS8a**; no Android or
-server application code.
+`export/` vectors. The fast lane is green with **109 tests**; `xcodebuild build` is green. The
+round-2 shell build ran **63 app unit tests and 10 UI tests** green on the phone, and the merged
+round-2 tree (**64 app unit tests**, with the hosted-policy URL test) awaits the owner's pass.
+**IOS8 is split**: IOS8a (Settings, About, export/import) closes M1; IOS8b (danger zone, sync
+settings polish, accessibility) comes after IOS10 in M3. The M1 slice is **IOS0a–IOS8a**; no
+Android or server application code.
 
 Two hands-on device passes on 2026-12-11: round 1 found **eight UI/UX issues** in the
 IOS0a–IOS7 slice — image caching, filter state and colours, the tab bar on detail, search recents,
 Refresh Date, the delete confirmation and an empty share — and all eight are fixed. Round 2
-re-tested those fixes and found **four follow-ups**: the tab bar's late return, for which a UIKit
-container is accepted (ADR 0023) but whose code is **stashed, not merged**; the share still
-arriving as a `.txt`; the privacy policy, whose hosted page and in-app link are accepted but
-**stashed**; and the search removal confirmation anchoring to the wrong row. Round 2's issue list
-is closed (2026-12-12); the fixes start now.
+re-tested those fixes and found **four follow-ups**, all fixed: the tab bar's late return (a UIKit
+container, ADR 0023), the share now a `String` item plus a separate cover, the privacy policy
+hosted on GitHub Pages and linked from the app, and the search removal confirmation moved onto the
+row's control.
 
 ## Next action
 
-**M1 TestFlight cut.** Round 2's list is closed. Land **#1** (the UIKit shell, designed and stashed),
-**#2** (the share must be a `String` item plus a separate cover), **#3** (the hosted policy page and
-in-app link, stashed; enable Pages and paste the URL into App Store Connect when it lands) and
-**#4** (a centred remove confirmation in search), do the visual pass (push/pop from every tab, share
-a game and a book to WhatsApp, Messages and Notes; the filter sheet in both themes; a shelf in
-airplane mode after a relaunch), then the external TestFlight prerequisites — test information, the
-privacy-policy URL, App Privacy answers — and the first external build through Beta App Review.
+**The owner's visual pass, then the M1 TestFlight cut.** On the round-2 build: push and pop from
+every tab and watch the bar track the gesture, share a game and a book to WhatsApp, Messages and
+Notes (text inline, cover as a second item), the filter sheet in both themes, and a shelf in
+airplane mode after a relaunch. Then the external TestFlight prerequisites — test information, the
+privacy-policy URL (<https://ovilaro.github.io/mosaic-native/privacy/>; enable Pages first), App
+Privacy answers — and the first external build through Beta App Review.
 **AND1** waits for AND0; **SER1** needs Node 22 and pnpm on the dev host.
 
 ## Tracks
@@ -55,7 +54,7 @@ privacy-policy URL, App Privacy answers — and the first external build through
 | Track | Plan | Next task | Blocked by |
 |---|---|---|---|
 | Contract | `docs/data-contract.md` | — **export vectors done** (§8.2 fixtures + verifier); the replace rules are implemented by IOS8a, AND2 will execute the same vectors | — |
-| iOS | `docs/ios-plan.md` §11 | **close round 2**, then land #1 (shell), #2 (share), #3 (publish the privacy page) and #4 (search confirmation); then the TestFlight cut (IOS8a done) | — |
+| iOS | `docs/ios-plan.md` §11 | **Owner's visual pass** on the round-2 build, then the TestFlight cut (rounds 1 and 2 closed) | — |
 | Android | `docs/android-plan.md` §12 | **AND0** — Gradle, modules, theme, CI | nothing (AND1 needs IOS0a, done) |
 | Sync service | `docs/server-plan.md` §7 | **SER1** — scaffold, Postgres, health endpoints on the dev host | Node 22 + pnpm on a laptop; dev host with Docker |
 

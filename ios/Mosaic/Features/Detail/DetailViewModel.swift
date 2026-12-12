@@ -241,7 +241,7 @@ final class DetailViewModel {
 
         shareTask = Task { [weak self] in
             guard let self else { return }
-            let data = await ItemShare.fetchImageData(from: url, images: self.images)
+            let data = await ShareFiles.fetchImageData(from: url, images: self.images)
             guard !Task.isCancelled, !self.didDelete else { return }
             self.shareImage = data
         }

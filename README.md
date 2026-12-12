@@ -10,20 +10,20 @@ collection is encrypted on the device before it is uploaded, and the server cann
 **Status:** the shared contract (**IOS0a**), the iOS scaffold (**IOS0b**), the iOS models and
 payload (**IOS1**), the local store (**IOS2**), the network layer (**IOS3**), the app shell
 (**IOS4**), the collection shelf (**IOS5**), search (**IOS6**), detail (**IOS7**) and
-Settings/About/export-import (**IOS8a**) are done. The app builds, the package's 109 tests pass,
-and the last device pass ran 59 app unit tests and 10 UI tests green. **IOS8 is split**: IOS8a
-(Settings, About, export/import) closes M1; IOS8b (danger zone, sync settings polish,
-accessibility) comes after IOS10 in M3. The M1 slice is **IOS0a–IOS8a**; no Android or server
-application code.
+Settings/About/export-import (**IOS8a**) are done. The app builds, the package's 109 tests pass;
+the round-2 shell build ran 63 app unit tests and 10 UI tests green on the phone, and the merged
+round-2 tree (64 app unit tests, with the hosted-policy URL test) awaits the owner's pass. **IOS8
+is split**: IOS8a (Settings, About, export/import) closes M1; IOS8b (danger zone, sync settings
+polish, accessibility) comes after IOS10 in M3. The M1 slice is **IOS0a–IOS8a**; no Android or
+server application code.
 
 Two hands-on device passes on 2026-12-11: round 1 found **eight UI/UX issues** in the
 IOS0a–IOS7 slice — image caching, filter state and colours, the tab bar on detail, search recents,
 Refresh Date, the delete confirmation and an empty share — and all eight are fixed. Round 2
-re-tested those fixes and found **four follow-ups**: the tab bar's late return, for which a UIKit
-container is accepted (ADR 0023) but whose code is stashed, not merged; the share still arriving
-as a `.txt`; the privacy policy, whose hosted page and in-app link are accepted but stashed; and
-the search removal confirmation, which anchors to the wrong row. Round 2's issue list is closed;
-the fixes are next.
+re-tested those fixes and found **four follow-ups**, all fixed: the tab bar's late return (a UIKit
+container, ADR 0023), the share now a `String` item plus a separate cover, the privacy policy
+hosted on GitHub Pages and linked from the app, and the search removal confirmation moved onto the
+row's control.
 **AND0** (Android) and **SER1** (sync service) have not started. The documents in
 [`docs/`](docs/) are the source of truth.
 
@@ -64,10 +64,10 @@ found eight issues:
 | Detail | Sharing to WhatsApp sends an empty message | fixed |
 
 All eight are fixed. A second pass, [iOS round 2](docs/qa/ios-2026-12-11-m1-round-2.md), logged four
-follow-ups from re-testing those fixes: the tab bar's late return, for which a UIKit container is
-accepted (ADR 0023) but not merged; the share still arriving as a `.txt`; the privacy policy,
-whose hosted page and in-app link are accepted but stashed; and the search removal confirmation
-pointing at the wrong row. Round 2's issue list is closed; the fixes are next.
+follow-ups from re-testing those fixes, all fixed: the tab bar's late return (a UIKit container,
+ADR 0023), the share now a `String` item plus a separate cover, the privacy policy hosted on
+GitHub Pages and linked from the app, and the search removal confirmation moved onto the row's
+control.
 
 ## How it works
 
