@@ -11,7 +11,7 @@ collection is encrypted on the device before it is uploaded, and the server cann
 payload (**IOS1**), the local store (**IOS2**), the network layer (**IOS3**), the app shell
 (**IOS4**), the collection shelf (**IOS5**), search (**IOS6**), detail (**IOS7**) and
 Settings/About/export-import (**IOS8a**) are done. The app builds, the package's 109 tests pass,
-and the device suite runs **64 app unit tests and 10 UI tests** green. **IOS8 is split**: IOS8a
+and the device suite runs **60 unit tests and 10 UI tests** green. **IOS8 is split**: IOS8a
 (Settings, About, export/import) closes M1; IOS8b (danger zone, sync settings polish,
 accessibility) comes after IOS10 in M3. The M1 slice is **IOS0a–IOS8a**; no Android or server
 application code.
@@ -22,7 +22,11 @@ Refresh Date, the delete confirmation and an empty share — and all eight are f
 re-tested those fixes and found **four follow-ups**, all fixed: the tab bar's late return (a UIKit
 container, ADR 0023), the share now a `String` item plus a separate cover, the privacy policy
 hosted on GitHub Pages and linked from the app, and the search removal confirmation moved onto the
-row's control.
+row's control. Round 3, on the round-2 build, found **two follow-ups**: the bar returned early and
+fast on a slow interactive pop (the shell is back on the SwiftUI `TabView` with an always-visible
+bar and a pop on status change — implemented, awaiting its device pass and commit; ADR 0023
+reversed) and the Pages deploy failed until Pages was enabled in the repository settings (done, no
+code change).
 **AND0** (Android) and **SER1** (sync service) have not started. The documents in
 [`docs/`](docs/) are the source of truth.
 
@@ -66,7 +70,9 @@ All eight are fixed. A second pass, [iOS round 2](docs/qa/ios-2026-12-11-m1-roun
 follow-ups from re-testing those fixes, all fixed: the tab bar's late return (a UIKit container,
 ADR 0023), the share now a `String` item plus a separate cover, the privacy policy hosted on
 GitHub Pages and linked from the app, and the search removal confirmation moved onto the row's
-control.
+control. A third pass, [iOS round 3](docs/qa/ios-2026-12-12-m1-round-3.md), found the bar's return
+out of step on a slow interactive pop — fixed by the SwiftUI shell again, an always-visible bar and
+a status change that pops the detail.
 
 ## How it works
 

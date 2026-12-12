@@ -1,6 +1,6 @@
 # Status
 
-Last updated: **2026-12-11**
+Last updated: **2026-12-12**
 
 **Phase IDs**
 
@@ -25,26 +25,33 @@ file with the database untouched. The confirmation and result name added / repla
 a second import of the same file is a no-op. Device settings are never touched. `MosaicCore`
 carries `CollectionFile` and `CollectionTransferring`; the importer executes the shared
 `export/` vectors. The fast lane is green with **109 tests**; `xcodebuild build` is green, and the
-device suite runs **64 app unit tests and 10 UI tests** green. **IOS8 is split**: IOS8a (Settings,
-About, export/import) closes M1; IOS8b (danger zone, sync settings polish, accessibility) comes
-after IOS10 in M3. The M1 slice is **IOS0a–IOS8a**; no Android or server application code.
+device suite runs **60 app unit tests and 10 UI tests** green.
+**IOS8 is split**: IOS8a (Settings, About, export/import) closes M1; IOS8b (danger zone, sync
+settings polish, accessibility) comes after IOS10 in M3. The M1 slice is **IOS0a–IOS8a**; no
+Android or server application code.
 
-Two hands-on device passes on 2026-12-11: round 1 found **eight UI/UX issues** in the
+Three hands-on device passes: round 1 on 2026-12-11 found **eight UI/UX issues** in the
 IOS0a–IOS7 slice — image caching, filter state and colours, the tab bar on detail, search recents,
 Refresh Date, the delete confirmation and an empty share — and all eight are fixed. Round 2
 re-tested those fixes and found **four follow-ups**, all fixed: the tab bar's late return (a UIKit
 container, ADR 0023), the share now a `String` item plus a separate cover, the privacy policy
 hosted on GitHub Pages and linked from the app, and the search removal confirmation moved onto the
-row's control.
+row's control. Round 3, on the round-2 build, found **two follow-ups**: on a slow interactive pop
+the bar returned early and fast — the shell is back on the SwiftUI `TabView` with an
+always-visible bar and a status change that pops the detail (implemented, awaiting its device pass
+and commit; ADR 0023 reversed) — and the Pages deploy fails until Pages is enabled in the
+repository settings (an owner action).
 
 ## Next action
 
-**The owner's visual pass, then the M1 TestFlight cut.** On the round-2 build: push and pop from
-every tab and watch the bar track the gesture, share a game and a book to WhatsApp, Messages and
-Notes (text inline, cover as a second item), the filter sheet in both themes, and a shelf in
-airplane mode after a relaunch. Then the external TestFlight prerequisites — test information, the
-privacy-policy URL (<https://ovilaro.github.io/mosaic-native/privacy/>; enable Pages first), App
-Privacy answers — and the first external build through Beta App Review.
+**The owner's visual pass on the round-3 build, then the M1 TestFlight cut.** Check that the bar
+stays put on push/pop and that a status change returns to the shelf, that it still collapses on
+scroll, then the rounds 1–2 checks (share to WhatsApp/Messages/Notes, hosted privacy link, covers
+in airplane mode, both themes). Pages is enabled, so the hosted privacy URL should resolve. Then
+the external TestFlight prerequisites
+— test information, the privacy-policy URL
+(<https://ovilaro.github.io/mosaic-native/privacy/>), App Privacy answers — and the first external
+build through Beta App Review.
 **AND1** waits for AND0; **SER1** needs Node 22 and pnpm on the dev host.
 
 ## Tracks
@@ -52,7 +59,7 @@ Privacy answers — and the first external build through Beta App Review.
 | Track | Plan | Next task | Blocked by |
 |---|---|---|---|
 | Contract | `docs/data-contract.md` | — **export vectors done** (§8.2 fixtures + verifier); the replace rules are implemented by IOS8a, AND2 will execute the same vectors | — |
-| iOS | `docs/ios-plan.md` §11 | **Owner's visual pass** on the round-2 build, then the TestFlight cut (rounds 1 and 2 closed) | — |
+| iOS | `docs/ios-plan.md` §11 | **Owner's visual pass** on the round-3 build, then the TestFlight cut (rounds 1–3 closed) | — |
 | Android | `docs/android-plan.md` §12 | **AND0** — Gradle, modules, theme, CI | nothing (AND1 needs IOS0a, done) |
 | Sync service | `docs/server-plan.md` §7 | **SER1** — scaffold, Postgres, health endpoints on the dev host | Node 22 + pnpm on a laptop; dev host with Docker |
 

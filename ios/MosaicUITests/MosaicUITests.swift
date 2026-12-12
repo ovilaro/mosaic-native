@@ -225,20 +225,23 @@ final class MosaicUITests: XCTestCase {
         XCTAssertTrue(app.buttons["detail.share"].exists)
         XCTAssertTrue(app.buttons["detail.delete"].exists)
         XCTAssertTrue(
-            waitUntilGone(app.tabBars.firstMatch),
-            "The tab bar must hide while a detail is pushed"
+            app.tabBars.firstMatch.exists,
+            "The tab bar stays visible on a detail (QA round 3, option c)"
         )
 
         let status = app.segmentedControls["detail.status"]
         XCTAssertTrue(status.waitForExistence(timeout: 5))
         status.buttons["Finished"].tap()
 
-        let back = app.buttons["BackButton"]
-        XCTAssertTrue(back.waitForExistence(timeout: 5))
-        back.tap()
+        // The status change pops the detail: the item has left this shelf, so
+        // the bar must never highlight a status the shelf no longer holds.
+        XCTAssertTrue(
+            waitUntilGone(app.navigationBars["Celeste"]),
+            "Changing status must pop the detail"
+        )
         XCTAssertTrue(
             app.tabBars.firstMatch.waitForExistence(timeout: 5),
-            "The tab bar must return with the shelf"
+            "The shelf must be back with its tab bar"
         )
         XCTAssertTrue(
             waitUntilGone(card("uitest-game-2", in: app)),

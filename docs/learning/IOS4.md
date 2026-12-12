@@ -11,10 +11,13 @@ stack, and the theme preference is read from the `@Observable` settings store so
 appearance follows White/Black/System. All copy sits in `Strings.swift` for a future String
 Catalog.
 
-IOS4 originally built that shell as a SwiftUI `TabView`; QA round 2 #1 accepts replacing the
-container with a UIKit `UITabBarController` (ADR 0023) so the tab bar follows the interactive push,
-while every screen stays SwiftUI. That change is stashed, not merged, so the app still runs the
-`TabView` described above.
+IOS4 built that shell as a SwiftUI `TabView`. QA round 2 #1 replaced it with a UIKit
+`UITabBarController` (ADR 0023) so the bar would follow the interactive push; on a slow swipe the
+bar's fade still finished early, the owner disliked it, and round 3 reversed the decision: the
+shell is the `TabView` described above again, the bar stays visible on every screen, and a status
+change pops the detail so the bar never highlights a shelf the item has left. The lesson: owning
+the container fixes *whether* the bar animates, not *how* — and an animation nobody asked for is
+worse than no animation.
 
 **Exercise.** Put a failing sync provider where the composition root currently assembles its
 services — when IOS10 lands, that is `NoopSync` replaced by a fake that throws on the first push —

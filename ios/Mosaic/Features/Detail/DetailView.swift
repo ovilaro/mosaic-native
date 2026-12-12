@@ -6,20 +6,17 @@ import SwiftUI
 /// action live in `DetailViewModel`. The navigation title carries the name, so the
 /// content does not repeat it (§9.8).
 struct DetailView: View {
+    @Environment(\.dismiss) private var dismiss
     @State private var model: DetailViewModel
     @State private var showingDeleteConfirmation = false
-
-    private let onClose: () -> Void
 
     @MainActor
     init(
         itemID: UUID,
         repository: any ItemRepository,
         details: any BookDetailFetching,
-        images: any ImageLoading,
-        onClose: @escaping () -> Void
+        images: any ImageLoading
     ) {
-        self.onClose = onClose
         _model = State(
             initialValue: DetailViewModel(
                 id: itemID,
@@ -50,7 +47,13 @@ struct DetailView: View {
                 Text(actionFailureMessage)
             }
             .onChange(of: model.didDelete) { _, deleted in
-                if deleted { onClose() }
+                if deleted { dismiss() }
+            }
+            // The item has left this tab's shelf, so the detail goes with it
+            // (QA round 3, option c): the bar stays visible and never shows a
+            // status the shelf behind no longer holds.
+            .onChange(of: model.statusRevision) { _, _ in
+                dismiss()
             }
             .sensoryFeedback(.selection, trigger: model.statusRevision)
             .sensoryFeedback(.warning, trigger: model.didDelete)
@@ -305,8 +308,7 @@ struct DetailView: View {
             itemID: UUID(),
             repository: PreviewRepository(),
             details: PreviewDetailService(),
-            images: ImageLoader(),
-            onClose: {}
+            images: ImageLoader()
         )
     }
 }

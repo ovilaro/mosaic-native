@@ -20,11 +20,11 @@ be handed to a subagent without extra context.
 ## 1. Verdict: SwiftUI, with no UIKit screen code
 
 **Use SwiftUI as the only UI framework. Do not build a UIKit app and do not mix UIKit view
-controllers into screens.** Contingency below. The one accepted exception is the root container,
-not a screen: a UIKit `UITabBarController` with one `UINavigationController` per tab is accepted
-for round 2 #1 (ADR 0023), because only the navigation controller can tie the tab bar's hiding to
-the interactive push and pop. It is the current root container; every screen, sheet and control
-stays SwiftUI.
+controllers into screens.** Contingency below. A UIKit `UITabBarController` was built for round 2
+#1 (ADR 0023) to tie the tab bar's hiding to the interactive push, device-tested and then
+**reversed** in round 3: the bar's fade on a slow interactive pop was disliked, so the shell is
+the SwiftUI `TabView` again, the bar is always visible and a status change pops the detail. The
+reversal and its reason are recorded in QA round 3 and ADR 0023.
 
 Why SwiftUI wins for *this* app:
 
@@ -442,9 +442,7 @@ ItemRepository (local SQLite, only writer)
 |---|---|
 | `ios/Mosaic/App/MosaicApp.swift` | `@main`, builds `AppEnvironment`, injects it |
 | `ios/Mosaic/App/AppEnvironment.swift` | database, repository, clients, settings — one composition root |
-| `ios/Mosaic/App/RootView.swift` | `TabShell` over the theme; the UIKit container below owns the tabs |
-| `ios/Mosaic/App/TabShell.swift` | `UITabBarController`, one `UINavigationController` per status tab, settings host, tint + theme (ADR 0023) |
-| `ios/Mosaic/App/CollectionCoordinator.swift` | one tab's stack: hosted shelf, detail and search pushes |
+| `ios/Mosaic/App/RootView.swift` | `TabView` (3 status tabs + Settings), tab-scoped `NavigationStack`, theme, bar minimize (round 3) |
 | `ios/Mosaic/App/Strings.swift` | every user-visible string, English only (String Catalog later) |
 | `Features/Collection/*` | grid tab, `CollectionViewModel`, toolbar, empty state |
 | `Features/Search/*` | search screen, `SearchViewModel`, rows |
@@ -563,16 +561,16 @@ Use the system glass APIs (iOS 26) rather than re-implementing blur:
 
 ### 9.3 Root
 
-**Round 2 #1, fixed.** A UIKit `UITabBarController` (ADR 0023) with `Not Started` (`tray.full`), `In Progress` (`eye`),
-`Finished` (`archivebox`) and `Settings` (`gearshape`). Each status tab is a
-`UINavigationController` hosting `CollectionView` in a `UIHostingController`; Settings hosts
-`SettingsView` directly and keeps its SwiftUI `NavigationStack`. Labels always visible (no
-toggle, no custom bar), `.tabBarMinimizeBehavior(.onScrollDown)`, `mosaicAccent` as the tint and
-`overrideUserInterfaceStyle` from the theme. The glass tab bar floats over content, and the
-detail is pushed as a hosted controller with `hidesBottomBarWhenPushed`: the navigation
-controller owns the transition, so the bar leaves and returns with the interactive back gesture
-instead of after it. The shelf behind must not keep highlighting a status the item has left
-(§9.6). Screens stay SwiftUI; this container is the app's only UIKit.
+**SwiftUI `TabView`, bar always visible (round 3 option c).** The root is the IOS4 shell: a
+`TabView` with `Not Started` (`tray.full`), `In Progress` (`eye`), `Finished` (`archivebox`) and
+`Settings` (`gearshape`), each status tab owning its `NavigationStack`.
+`.tabBarMinimizeBehavior(.onScrollDown)`, `mosaicAccent` as the tint and `preferredColorScheme`
+from the theme. The tab bar is **never hidden on a pushed screen**, so it has no
+push/pop animation to fall out of step with the interactive back gesture — the round-2 UIKit
+container (ADR 0023) was built, device-tested and then reversed because the owner disliked the
+bar's fade/unfade timing on a slow swipe. To keep the bar from ever highlighting a status the
+item has left, a successful status change **pops the detail** (§9.6) and delete already pops.
+Every screen stays SwiftUI.
 
 ### 9.4 Collection tab
 
@@ -597,7 +595,7 @@ instead of after it. The shelf behind must not keep highlighting a status the it
 
 ### 9.5 Search
 
-- Pushed by `CollectionCoordinator` onto its tab's `UINavigationController`; `.searchable` with a
+- Pushed by `NavigationLink` inside the tab's `NavigationStack`; `.searchable` with a
   glass field in the nav bar, `.searchScopes` (All / Games / Books), `.searchSuggestions` =
   recent searches while the field is empty. Once a query is typed the results own the screen; a
   prefix never re-presents a suggestion over them.
@@ -609,23 +607,23 @@ instead of after it. The shelf behind must not keep highlighting a status the it
 
 ### 9.6 Detail
 
-- Pushed by `CollectionCoordinator` as a hosted controller with `hidesBottomBarWhenPushed`, inline
-  title, glass share button (`ShareLink`).
+- Pushed by `NavigationLink` inside the tab's `NavigationStack`, inline title, glass share
+  button (`ShareLink`). The tab bar stays visible (round 3 option c).
 - States: `pending` → `ProgressView("Loading details…")`; `failed` → message + Retry (status,
   share and delete remain usable); `complete` → content.
 - Content: cover (max 260 pt, solid card, ribbon), `shortDesc`, glass segmented status picker,
   summary, story sections, metadata table, destructive delete.
+- Status: a successful change **pops the detail** — the item has left this shelf, and the
+  always-visible bar must never keep highlighting a status the shelf no longer holds (§9.3).
 - Metadata table: two columns (1:2), hairline separators, 8 pt padding, insertion order from
   (`data-contract` §1.1) preserved.
-- Delete: `.alert` with a destructive role and a Cancel; the coordinator pops on success through
-  the detail's `onClose`.
+- Delete: `.alert` with a destructive role and a Cancel; `dismiss()` pops on success.
 - Share: the screen prefetches the cover (10 s timeout, downsampled to a 1200 px JPEG) so the
-  share sheet's export never touches the network; `ShareLink` carries the text plus the `.jpg`
-  when the prefetch succeeded, and text alone otherwise. **The current payload is still wrong
-  (QA round 2 #2): the text is a data item, so iMessage shows a `.txt` attachment and WhatsApp
-  opens empty; it becomes a `String` item with the cover as a separate item.** The text carries
-  name, `shortDesc`, summary, and the Open Library page for a book (the stored IGDB object has no
-  page URL, so a game's text omits it). Never `nil`, never a crash.
+  share sheet's export never touches the network. The share is two items: the text first, as a
+  `String` item so receivers take it as a message body, and the prefetched cover as a separate
+  JPEG item behind an `exportingCondition`; text alone when the prefetch failed (round 2 #2).
+  The text carries name, `shortDesc`, summary, and the Open Library page for a book (the stored
+  IGDB object has no page URL, so a game's text omits it). Never `nil`, never a crash.
 
 ### 9.7 Settings and the sync screens
 

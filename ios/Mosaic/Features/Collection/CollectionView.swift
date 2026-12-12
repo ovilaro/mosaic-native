@@ -9,12 +9,14 @@ struct CollectionView: View {
     @Environment(SettingsStore.self) private var settings
     @State private var viewModel: CollectionViewModel
     @State private var showingFilters = false
+    @State private var showingSearch = false
     @State private var retryToken = 0
     @State private var width: CGFloat = 0
 
     private let repository: any ItemRepository
-    private let onOpenItem: (Item) -> Void
-    private let onSearch: () -> Void
+    private let searchService: any SearchProviding
+    private let details: any BookDetailFetching
+    private let images: any ImageLoading
     private let gridPadding: CGFloat = 12
     private let gridSpacing: CGFloat = 10
 
@@ -22,12 +24,14 @@ struct CollectionView: View {
     init(
         status: ItemStatus,
         repository: any ItemRepository,
-        onOpenItem: @escaping (Item) -> Void,
-        onSearch: @escaping () -> Void
+        searchService: any SearchProviding,
+        details: any BookDetailFetching,
+        images: any ImageLoading
     ) {
         self.repository = repository
-        self.onOpenItem = onOpenItem
-        self.onSearch = onSearch
+        self.searchService = searchService
+        self.details = details
+        self.images = images
         _viewModel = State(
             initialValue: CollectionViewModel(status: status, repository: repository)
         )
@@ -52,6 +56,14 @@ struct CollectionView: View {
             }
             .sheet(isPresented: $showingFilters) {
                 CollectionFilterSheet()
+            }
+            .navigationDestination(isPresented: $showingSearch) {
+                SearchView(
+                    status: viewModel.status,
+                    repository: repository,
+                    service: searchService,
+                    settings: settings
+                )
             }
             .task(id: query) {
                 await viewModel.observe(
@@ -94,7 +106,7 @@ struct CollectionView: View {
                 actionTitle: Strings.addItem,
                 actionIdentifier: "collection.addFromEmpty"
             ) {
-                onSearch()
+                showingSearch = true
             }
         case .filteredEmpty:
             emptyState(
@@ -119,13 +131,18 @@ struct CollectionView: View {
                 itemSpacing: gridSpacing
             ) {
                 ForEach(items) { item in
-                    Button {
-                        onOpenItem(item)
+                    NavigationLink {
+                        DetailView(
+                            itemID: item.id,
+                            repository: repository,
+                            details: details,
+                            images: images
+                        )
                     } label: {
                         CollectionCard(item: item)
                     }
                     .buttonStyle(.plain)
-                    // The button is the card's accessibility element; keeping one
+                    // The link is the card's accessibility element; keeping one
                     // identifier makes the shelf tappable and inspectable.
                     .accessibilityIdentifier("collection.item.\(item.apiId)")
                 }
@@ -191,7 +208,7 @@ struct CollectionView: View {
 
     private var addButton: some View {
         Button {
-            onSearch()
+            showingSearch = true
         } label: {
             Image(systemName: "plus")
         }

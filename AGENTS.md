@@ -22,8 +22,10 @@ GRDB store, the network layer, the app shell, the collection feature (masonry sh
 empty states), search (debounce, cancellation, scopes, paging, add/remove), detail
 (pending/failed/retry/complete states, status changes, share, delete) and Settings /
 About / export-import (the §6 file through `fileExporter`, strict all-or-nothing replace-on-import,
-acknowledgement and privacy screens) — and the **M1 QA round 1** fixes in [`docs/qa/`](docs/qa/)
-are in, so the next task is the **M1 TestFlight cut** after a visual pass. **IOS8 is split**: IOS8a
+acknowledgement and privacy screens) — and the **M1 QA rounds 1–3** fixes in [`docs/qa/`](docs/qa/)
+are in (round 3 reversed the UIKit shell: the bar is always visible and a status change pops the
+detail), so the next task is the **M1 TestFlight cut** after the owner's visual pass. **IOS8 is
+split**: IOS8a
 closes M1; IOS8b (danger zone, sync settings polish, accessibility) comes after IOS10. The Android
 app and the sync service have not started. [`docs/STATUS.md`](docs/STATUS.md) is the authority for
 the current phase and next action; keep this summary in step with it. Do not assume a file exists
@@ -143,9 +145,9 @@ Never commit it, never quote it in `docs/`, code, tests or commit messages.
 
 - Swift 6 language mode, strict concurrency, warnings as errors.
 - `MosaicCore` must not import SwiftUI or UIKit — it builds and tests on macOS.
-- Screens are SwiftUI. The root shell is a UIKit `UITabBarController` with one
-  `UINavigationController` per status tab (round 2 #1, ADR 0023); every screen inside it is SwiftUI
-  hosted from `AppEnvironment.hosting`.
+- Screens are SwiftUI. The root shell is a `TabView` with one `NavigationStack` per status tab
+  and an always-visible tab bar — no push/pop animation on it (round 3, option c); a status change
+  from a detail pops it.
 - Value types for domain models; one actor owns the database; view models are `@MainActor
   @Observable`.
 - System controls, Liquid Glass on chrome only. No Material look-alikes (ADR 0002, 0019).
