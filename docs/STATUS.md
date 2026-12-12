@@ -24,12 +24,10 @@ resurrects a local tombstone, nothing is hard-deleted, and any malformed item re
 file with the database untouched. The confirmation and result name added / replaced / removed;
 a second import of the same file is a no-op. Device settings are never touched. `MosaicCore`
 carries `CollectionFile` and `CollectionTransferring`; the importer executes the shared
-`export/` vectors. The fast lane is green with **109 tests**; `xcodebuild build` is green. The
-round-2 shell build ran **63 app unit tests and 10 UI tests** green on the phone, and the merged
-round-2 tree (**64 app unit tests**, with the hosted-policy URL test) awaits the owner's pass.
-**IOS8 is split**: IOS8a (Settings, About, export/import) closes M1; IOS8b (danger zone, sync
-settings polish, accessibility) comes after IOS10 in M3. The M1 slice is **IOS0a–IOS8a**; no
-Android or server application code.
+`export/` vectors. The fast lane is green with **109 tests**; `xcodebuild build` is green, and the
+device suite runs **64 app unit tests and 10 UI tests** green. **IOS8 is split**: IOS8a (Settings,
+About, export/import) closes M1; IOS8b (danger zone, sync settings polish, accessibility) comes
+after IOS10 in M3. The M1 slice is **IOS0a–IOS8a**; no Android or server application code.
 
 Two hands-on device passes on 2026-12-11: round 1 found **eight UI/UX issues** in the
 IOS0a–IOS7 slice — image caching, filter state and colours, the tab bar on detail, search recents,

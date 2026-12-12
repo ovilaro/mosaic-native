@@ -10,12 +10,11 @@ collection is encrypted on the device before it is uploaded, and the server cann
 **Status:** the shared contract (**IOS0a**), the iOS scaffold (**IOS0b**), the iOS models and
 payload (**IOS1**), the local store (**IOS2**), the network layer (**IOS3**), the app shell
 (**IOS4**), the collection shelf (**IOS5**), search (**IOS6**), detail (**IOS7**) and
-Settings/About/export-import (**IOS8a**) are done. The app builds, the package's 109 tests pass;
-the round-2 shell build ran 63 app unit tests and 10 UI tests green on the phone, and the merged
-round-2 tree (64 app unit tests, with the hosted-policy URL test) awaits the owner's pass. **IOS8
-is split**: IOS8a (Settings, About, export/import) closes M1; IOS8b (danger zone, sync settings
-polish, accessibility) comes after IOS10 in M3. The M1 slice is **IOS0a–IOS8a**; no Android or
-server application code.
+Settings/About/export-import (**IOS8a**) are done. The app builds, the package's 109 tests pass,
+and the device suite runs **64 app unit tests and 10 UI tests** green. **IOS8 is split**: IOS8a
+(Settings, About, export/import) closes M1; IOS8b (danger zone, sync settings polish,
+accessibility) comes after IOS10 in M3. The M1 slice is **IOS0a–IOS8a**; no Android or server
+application code.
 
 Two hands-on device passes on 2026-12-11: round 1 found **eight UI/UX issues** in the
 IOS0a–IOS7 slice — image caching, filter state and colours, the tab bar on detail, search recents,
