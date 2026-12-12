@@ -23,7 +23,7 @@ says why.
 
 | Round | Platform | Date | Milestone | Base commit | Issues | Status |
 |---|---|---|---|---|---|---|
-| [iOS round 3](ios-2026-12-12-m1-round-3.md) | iOS | 2026-12-12 | M1 (IOS0a–IOS8a) | `fd4fe40` | 2 | open: 1 verified (commit pending), 1 fixed |
+| [iOS round 3](ios-2026-12-12-m1-round-3.md) | iOS | 2026-12-12 | M1 (IOS0a–IOS8a) | `fd4fe40` | 2 | 2 fixed |
 | [iOS round 2](ios-2026-12-11-m1-round-2.md) | iOS | 2026-12-11 | M1 (IOS0a–IOS8a) | `19e29e2` | 4 | 4 fixed |
 | [iOS round 1](ios-2026-12-11-m1-round-1.md) | iOS | 2026-12-11 | M1 (IOS0a–IOS8a) | `da470c0` | 8 | 8 fixed |
 

@@ -38,8 +38,8 @@ container, ADR 0023), the share now a `String` item plus a separate cover, the p
 hosted on GitHub Pages and linked from the app, and the search removal confirmation moved onto the
 row's control. Round 3, on the round-2 build, found **two follow-ups**: on a slow interactive pop
 the bar returned early and fast — the shell is back on the SwiftUI `TabView` with an
-always-visible bar and a status change that pops the detail (implemented, awaiting its device pass
-and commit; ADR 0023 reversed) — and the Pages deploy fails until Pages is enabled in the
+always-visible bar and a status change that pops the detail (fixed in `a56caa8`, device suite
+60+10 green; ADR 0023 reversed) — and the Pages deploy fails until Pages is enabled in the
 repository settings (an owner action).
 
 ## Next action
